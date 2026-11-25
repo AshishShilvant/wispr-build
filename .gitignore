@@ -1,0 +1,14 @@
+# Secrets: never commit
+.env
+
+# Python environment and cache
+.venv/
+__pycache__/
+
+# Local audio recordings
+*.m4a
+*.wav
+*.mp3
+
+# Generated output
+transcript.txt
