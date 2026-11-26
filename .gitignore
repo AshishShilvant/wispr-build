@@ -12,3 +12,6 @@ __pycache__/
 
 # Generated output
 transcript.txt
+
+# Approved reply audio: the app needs these, so DO commit them
+!audio/*.mp3
