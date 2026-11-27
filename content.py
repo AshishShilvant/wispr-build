@@ -1,0 +1,75 @@
+"""Content for Jara Thamba: approved reply texts, reply audio, and demo samples."""
+from pathlib import Path
+
+BASE_DIR = Path(__file__).parent        # the folder this file lives in
+AUDIO_DIR = BASE_DIR / "audio"          # Jara Thamba's approved replies
+SAMPLES_DIR = BASE_DIR / "samples"      # example user messages
+
+LANG_SUFFIX = {"marathi": "mr", "hinglish": "hi"}
+
+# (category, language) -> reply text shown on screen.
+# Matching audio file: audio/<category>_<mr|hi>.mp3
+REPLIES = {
+    ("REFUND_PIN", "marathi"):
+        "जरा थांबा! पैसे मिळवण्यासाठी कधीच पिन टाकावा लागत नाही. "
+        "हा मेसेज खोटा आहे, त्या लिंकवर अजिबात क्लिक करू नका.",
+    ("COLLECT_REQUEST", "marathi"):
+        "जरा थांबा! ही कलेक्ट रिक्वेस्ट आहे. ती स्वीकारलीत तर पैसे तुमच्या "
+        "खात्यातून जातील. ओळखीची नसेल तर नाकारा.",
+    ("KYC_OR_BILL_THREAT", "marathi"):
+        "जरा थांबा! वीज कंपनी किंवा बँक कधीच अशी घाई करत नाही. कोणालाही पैसे "
+        "पाठवू नका. बिलावरच्या अधिकृत नंबरवरच विचारा.",
+    ("REMOTE_APP", "marathi"):
+        "जरा थांबा! कोणतंही ॲप डाउनलोड करू नका आणि स्क्रीन शेअर करू नका. "
+        "बँक कधीच असं सांगत नाही.",
+    ("PRIZE_OR_JOB", "marathi"):
+        "जरा थांबा! बक्षीस किंवा नोकरीसाठी आधी पैसे मागणारे फसवे असतात. "
+        "कोणतेही पैसे भरू नका.",
+    ("UNCLEAR", "marathi"):
+        "मला नक्की खात्री नाही. म्हणून सध्या पैसे पाठवू नका आणि पिन टाकू नका. "
+        "आधी घरातल्या कोणाला तरी विचारा.",
+    ("LIKELY_SAFE", "marathi"):
+        "यात फसवणुकीची लक्षणं दिसत नाहीत. तरीही पिन फक्त तुम्ही स्वतः "
+        "पैसे पाठवतानाच टाका.",
+    ("COLLECT_REQUEST", "hinglish"):
+        "Zara ruko! Ye collect request hai. Accept karoge to paise aapke "
+        "account se jaayenge. Jaan-pehchaan ka nahi hai to decline karo.",
+    ("REMOTE_APP", "hinglish"):
+        "Zara ruko! Koi bhi app download mat karo aur screen share mat karo. "
+        "Bank kabhi aisa nahi kehta.",
+}
+
+
+def get_reply(category: str, language: str):
+    """Return (reply_text, audio_path or None).
+    If there's no Hinglish version yet, fall back to Marathi."""
+    if (category, language) not in REPLIES:
+        language = "marathi"
+    text = REPLIES[(category, language)]
+    audio = AUDIO_DIR / f"{category.lower()}_{LANG_SUFFIX[language]}.mp3"
+    return text, (audio if audio.exists() else None)
+
+
+# Demo samples: the input clip (samples/) and what the person said
+SAMPLES = [
+    {"label": "📩 Refund message asks for PIN",
+     "file": "01_refund_pin_mr.mp3",
+     "transcript": "मला… एक मेसेज आलाय. रिफंडसाठी पिन टाका म्हणतायत. मी पिन टाकू का?"},
+    {"label": "📞 Electricity will be cut tonight",
+     "file": "02_bill_threat_mr.mp3",
+     "transcript": "फोन आला होता… लाईट बिल भरलं नाही तर आज रात्री वीज कापणार "
+                   "म्हणतायत. मी आत्ताच पैसे भरू का?"},
+    {"label": "🎁 Lottery prize, pay a fee first",
+     "file": "03_prize_mr.mp3",
+     "transcript": "मला… लॉटरी लागली असा मेसेज आलाय. बक्षीस घेण्यासाठी आधी पाचशे "
+                   "रुपये भरा म्हणतायत. हे खरं आहे की खोटं?"},
+    {"label": "🥬 Paying the vegetable seller",
+     "file": "04_safe_mr.mp3",
+     "transcript": "मी भाजीवाल्याला पन्नास रुपये पाठवतोय. बरोबर आहे ना?"},
+    {"label": "💸 Collect request (Hinglish)",
+     "file": "05_collect_request_hi.mp3",
+     "transcript": "Ek collect request aaya hai… do hazaar ka. Accept karu… ya nahi?"},
+    {"label": "🖥️ Bank says install AnyDesk (Hinglish)",
+     "file": "06_remote_app_hi.mp3",
+     "transcript": "Bank wale ka phone aaya tha… AnyDesk download karne bola. Kya karu?"},
+]

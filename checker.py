@@ -24,7 +24,7 @@ NORMALISE = {
 
 # Words that are risky on their own: never answer "safe" if these appear
 HIGH_RISK = ["pin", "otp", "link", "qr", "cvv", "anydesk", "teamviewer",
-             "screen share", "स्क्रीन शेअर"]
+             "screen share", "स्क्रीन शेअर", "refund", "cashback"]
 
 # Rules are checked in order: (category, any of these words, AND one of these)
 RULES = [

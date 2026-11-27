@@ -3,23 +3,68 @@ import streamlit as st
 from dotenv import load_dotenv
 from sarvamai import SarvamAI
 
-load_dotenv()
+from checker import classify, SCAM, SUSPICIOUS, LIKELY_SAFE
+from content import SAMPLES, SAMPLES_DIR, get_reply
 
-# Read the key safely: returns "" instead of crashing when it's missing
+load_dotenv()
 SARVAM_KEY = os.getenv("SARVAM_API_KEY", "").strip()
 HAS_KEY = bool(SARVAM_KEY)
 
 st.set_page_config(page_title="Jara Thamba", page_icon="✋")
 st.title("✋ जरा थांबा")
-st.caption("Voice Check Before You Pay")
+st.caption("Voice Check Before You Pay: a Marathi-first UPI scam check")
 
 if not HAS_KEY:
     st.warning(
         "🔑 Sarvam key not set — running in demo mode. "
-        "Voice recording needs a Sarvam API key. You can still try the samples."
+        "Voice recording needs a Sarvam API key. You can still try the samples below."
     )
 
+# How each verdict looks on screen: (Streamlit box function, heading)
+VERDICT_UI = {
+    SCAM: (st.error, "🛑 Scam pattern found"),
+    SUSPICIOUS: (st.warning, "⚠️ Be careful: this is not clear"),
+    LIKELY_SAFE: (st.success, "✅ No scam signs found"),
+}
 
+
+def show_result(transcript: str, autoplay_reply: bool):
+    """Check the message, then show and play Jara Thamba's reply."""
+    result = classify(transcript)
+    box, heading = VERDICT_UI[result.verdict]
+    reply_text, reply_audio = get_reply(result.category, result.language)
+
+    box(f"**{heading}**\n\n{reply_text}")
+    if reply_audio:
+        st.audio(str(reply_audio), autoplay=autoplay_reply)
+    else:
+        st.caption("Reply audio not available for this case yet.")
+
+    why = ", ".join(result.matched) if result.matched else "no risky words"
+    st.caption(f"Category: {result.category} · Language: {result.language} · Matched: {why}")
+
+
+# ---------- Try a sample (works without any key) ----------
+st.subheader("🎧 Try a sample")
+st.caption("Hear how someone might describe a suspicious message, then see how Jara Thamba replies.")
+
+clicked = None
+cols = st.columns(2)
+for i, sample in enumerate(SAMPLES):
+    if cols[i % 2].button(sample["label"], key=f"sample_{i}"):
+        clicked = i
+
+if clicked is not None:
+    sample = SAMPLES[clicked]
+    st.markdown(f"**They said:** {sample['transcript']}")
+    st.audio(str(SAMPLES_DIR / sample["file"]), autoplay=True)
+    st.markdown("**▶ Then play Jara Thamba's reply:**")
+    show_result(sample["transcript"], autoplay_reply=False)
+
+st.divider()
+
+
+# ---------- Speak your own message (needs the Sarvam key) ----------
 @st.cache_resource
 def get_client():
     return SarvamAI(api_subscription_key=SARVAM_KEY)
@@ -45,12 +90,5 @@ else:
     if audio is not None:
         with st.spinner("Listening..."):
             text, lang = transcribe(audio.getvalue())
-        st.write(f"**You said:** {text}")
-        st.caption(f"Detected language: {lang}")
-
-        # Placeholder rule: replaced by the offline checker in the next step
-        if "पिन" in text or "PIN" in text.upper():
-            st.error("⚠️ जरा थांबा! हा फसवणुकीचा प्रकार आहे.")
-            st.audio("audio/refund_pin_mr.mp3", autoplay=True)
-        else:
-            st.info("No scam pattern matched yet (placeholder rule).")
+        st.markdown(f"**You said:** {text}")
+        show_result(text, autoplay_reply=True)
