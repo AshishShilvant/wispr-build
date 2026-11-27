@@ -1,0 +1,122 @@
+"""Offline scam checker for Jara Thamba.
+
+Pure Python: no API key or internet needed. Used directly in demo mode,
+and as the fallback when the AI classifier is unavailable.
+"""
+import re
+from dataclasses import dataclass, field
+
+SCAM, SUSPICIOUS, LIKELY_SAFE = "SCAM", "SUSPICIOUS", "LIKELY_SAFE"
+
+# Speech-to-text often writes the same word in different ways.
+# Map every variant to one canonical English word before checking.
+NORMALISE = {
+    "ups": "upi", "यूपीआय": "upi", "यूपीआई": "upi",
+    "पिन": "pin", "pinn": "pin",
+    "कलेक्ट": "collect", "collet": "collect",
+    "रिफंड": "refund", "refand": "refund",
+    "केवायसी": "kyc",
+    "क्यूआर": "qr",
+    "एनीडेस्क": "anydesk", "एनी डेस्क": "anydesk", "any desk": "anydesk",
+    "ओटीपी": "otp",
+    "लिंक": "link",
+}
+
+# Words that are risky on their own: never answer "safe" if these appear
+HIGH_RISK = ["pin", "otp", "link", "qr", "cvv", "anydesk", "teamviewer",
+             "screen share", "स्क्रीन शेअर"]
+
+# Rules are checked in order: (category, any of these words, AND one of these)
+RULES = [
+    ("REMOTE_APP", ["anydesk", "teamviewer", "quicksupport",
+                    "screen share", "स्क्रीन शेअर"], None),
+    ("COLLECT_REQUEST", ["collect"], None),
+    ("REFUND_PIN", ["pin"], ["refund", "cashback", "receive", "मिळ",
+                             "जमा", "lene ke liye", "paise lene"]),
+    ("KYC_OR_BILL_THREAT", ["kyc"], None),
+    ("KYC_OR_BILL_THREAT", ["वीज", "लाईट बिल", "light bill", "electricity",
+                            "बिजली", "bill", "बिल", "account", "खाते"],
+                           ["कापणार", "कट", "cut", "band", "बंद", "block",
+                            "ब्लॉक", "suspend"]),
+    ("PRIZE_OR_JOB", ["lottery", "लॉटरी", "बक्षीस", "prize", "इनाम",
+                      "jackpot", "जिंकलात", "winner"], None),
+    ("PRIZE_OR_JOB", ["नोकरी", "job"], ["fee", "फी", "deposit", "डिपॉझिट",
+                                         "पैसे भरा", "registration"]),
+]
+
+
+@dataclass
+class Result:
+    category: str
+    verdict: str
+    matched: list = field(default_factory=list)
+    language: str = "marathi"
+
+
+def _ascii_word(word: str) -> str:
+    """Regex for an English word that isn't part of a longer English word.
+    Devanagari letters next to it are fine (e.g. 'refundसाठी' still matches)."""
+    return rf"(?<![a-z]){re.escape(word)}(?![a-z])"
+
+
+def normalise(text: str) -> str:
+    text = text.lower()
+    for variant, canonical in NORMALISE.items():
+        if variant.isascii():
+            text = re.sub(_ascii_word(variant), canonical, text)
+        else:
+            text = text.replace(variant, canonical)
+    return text
+
+
+def _find(text: str, words: list) -> list:
+    """Return the words from the list that appear in the text."""
+    found = []
+    for w in words:
+        hit = re.search(_ascii_word(w), text) if w.isascii() else (w in text)
+        if hit:
+            found.append(w)
+    return found
+
+
+def detect_language(text: str) -> str:
+    """Devanagari script means Marathi; Roman script means Hinglish."""
+    return "marathi" if re.search(r"[\u0900-\u097F]", text) else "hinglish"
+
+
+def classify(text: str) -> Result:
+    language = detect_language(text)
+    clean = normalise(text.strip())
+
+    if len(clean.split()) < 2:
+        return Result("UNCLEAR", SUSPICIOUS, [], language)
+
+    for category, any_of, needs in RULES:
+        hits = _find(clean, any_of)
+        if not hits:
+            continue
+        extra = _find(clean, needs) if needs else []
+        if needs and not extra:
+            continue
+        return Result(category, SCAM, hits + extra, language)
+
+    # Safety first: risky words with no clear pattern are never "safe"
+    risky = _find(clean, HIGH_RISK)
+    if risky:
+        return Result("UNCLEAR", SUSPICIOUS, risky, language)
+
+    return Result("LIKELY_SAFE", LIKELY_SAFE, [], language)
+
+
+if __name__ == "__main__":
+    samples = [
+        "मला मेसेज आलाय, रिफंडसाठी पिन टाका म्हणत आहे",
+        "Ek collect request aaya hai 2000 ka, accept karu?",
+        "लाईट बिल भरलं नाही तर आज रात्री वीज कापणार म्हणतायत",
+        "Bank wale ne AnyDesk download karne bola",
+        "मी भाजीवाल्याला 50 रुपये पाठवतोय",
+        "UPS",
+    ]
+    for s in samples:
+        r = classify(s)
+        print(f"{r.verdict:12} {r.category:20} {r.language:9} {r.matched}")
