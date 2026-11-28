@@ -1,0 +1,122 @@
+"""Tests for the offline scam checker.
+
+Covers: the 6 demo samples, the exploratory-testing findings from 27 Nov
+(BUG-1, BUG-3, BUG-4, ENH-5), safe cases, and accepted trade-offs.
+"""
+import pytest
+
+from checker import classify, detect_language, SCAM, SUSPICIOUS, LIKELY_SAFE
+
+
+# ---------- The 6 demo samples (must never break: judges click these) ----------
+@pytest.mark.parametrize("text, expected_category, expected_verdict, expected_lang", [
+    ("मला… एक मेसेज आलाय. रिफंडसाठी पिन टाका म्हणतायत. मी पिन टाकू का?",
+     "REFUND_PIN", SCAM, "marathi"),
+    ("फोन आला होता… लाईट बिल भरलं नाही तर आज रात्री वीज कापणार म्हणतायत. मी आत्ताच पैसे भरू का?",
+     "KYC_OR_BILL_THREAT", SCAM, "marathi"),
+    ("मला… लॉटरी लागली असा मेसेज आलाय. बक्षीस घेण्यासाठी आधी पाचशे रुपये भरा म्हणतायत. हे खरं आहे की खोटं?",
+     "PRIZE_OR_JOB", SCAM, "marathi"),
+    ("मी भाजीवाल्याला पन्नास रुपये पाठवतोय. बरोबर आहे ना?",
+     "LIKELY_SAFE", LIKELY_SAFE, "marathi"),
+    ("Ek collect request aaya hai… do hazaar ka. Accept karu… ya nahi?",
+     "COLLECT_REQUEST", SCAM, "hinglish"),
+    ("Bank wale ka phone aaya tha… AnyDesk download karne bola. Kya karu?",
+     "REMOTE_APP", SCAM, "hinglish"),
+])
+def test_demo_samples(text, expected_category, expected_verdict, expected_lang):
+    result = classify(text)
+    assert result.category == expected_category
+    assert result.verdict == expected_verdict
+    assert result.language == expected_lang
+
+
+# ---------- Scams found in exploratory testing (27 Nov) ----------
+def test_bug1_refund_asking_for_money_is_never_safe():
+    # BUG-1 (fixed): "pay money for a refund" used to come back as LIKELY_SAFE
+    result = classify("मला मेसेज आलाय, रिफंडसाठी पैसे टाका म्हणत आहे")
+    assert result.verdict != LIKELY_SAFE
+
+
+def test_bug3_account_block_in_devanagari_is_a_scam():
+    # BUG-3: speech-to-text writes "अकाउंट" in Devanagari; it was missed
+    result = classify("बँक अकाउंट ब्लॉक होईल असा मेसेज आलाय")
+    assert result.verdict == SCAM
+    assert result.category == "KYC_OR_BILL_THREAT"
+
+
+def test_cashback_in_devanagari_is_recognised():
+    result = classify("मला एक लिंक आली आहे, त्याच्यावर क्लिक करून कॅशबॅक मिळेल म्हणतायत")
+    assert "cashback" in result.matched
+
+
+@pytest.mark.parametrize("text, expected_category", [
+    ("बँकेतून फोन आला, केवायसी अपडेट करा नाहीतर खाते बंद होईल म्हणाले", "KYC_OR_BILL_THREAT"),
+    ("मला एक कलेक्ट रिक्वेस्ट आली आहे, स्वीकारू का?", "COLLECT_REQUEST"),
+    ("स्क्रीन शेअर करा असं बँकवाले सांगतायत", "REMOTE_APP"),
+    ("नोकरीसाठी आधी ₹2000 फी भरायला सांगितली आहे", "PRIZE_OR_JOB"),
+])
+def test_marathi_scams_from_session(text, expected_category):
+    result = classify(text)
+    assert result.verdict == SCAM
+    assert result.category == expected_category
+
+
+# ---------- Safe messages must stay safe (no false alarms) ----------
+@pytest.mark.parametrize("text", [
+    "मी दूधवाल्याला ₹200 पाठवले",
+    "माझं वीज बिल भरलं",
+])
+def test_normal_payments_are_safe(text):
+    assert classify(text).verdict == LIKELY_SAFE
+
+
+# Risky words with no "you'll receive money" story stay amber
+@pytest.mark.parametrize("text", [
+    "मला एक ओटीपी आला आहे",
+    "दुकानात क्यूआर कोड स्कॅन करायचा आहे",
+    "मी माझा पिन कोणालाही सांगत नाही",   # DEC-11: accepted trade-off
+])
+def test_risky_words_are_never_safe(text):
+    assert classify(text).verdict == SUSPICIOUS
+
+
+# ---------- BUG-4: Hindi written in Devanagari must be detected as Hinglish ----------
+@pytest.mark.parametrize("text, expected", [
+    ("मुझे एक लिंक आया है, ओटीपी बताओ बोल रहे हैं", "hinglish"),
+    ("मला एक लिंक आली आहे", "marathi"),
+    ("Ek collect request aaya hai", "hinglish"),
+])
+def test_language_detection(text, expected):
+    assert detect_language(text) == expected
+
+
+# ---------- ENH-5: empty or too-short input asks the user to try again ----------
+@pytest.mark.parametrize("text", ["", "   ", "हॅलो"])
+def test_empty_or_short_input_asks_to_retry(text):
+    result = classify(text)
+    assert result.category == "RETRY"
+
+
+# ENH-7 / ENH-8: paying or acting to receive money, or a link for a reward, is a scam
+@pytest.mark.parametrize("text, category", [
+    ("मला मेसेज आलाय, रिफंडसाठी पैसे टाका म्हणत आहेत", "PAY_TO_RECEIVE"),
+    ("कॅशबॅक मिळवण्यासाठी हा QR स्कॅन करा", "PAY_TO_RECEIVE"),
+    ("रिफंड जमा करण्यासाठी OTP सांगा म्हणाले", "PAY_TO_RECEIVE"),
+    ("मला एक लिंक आली आहे, त्याच्यावर क्लिक करून कॅशबॅक मिळेल म्हणतायत", "LINK_REWARD"),
+    ("पैसे मिळवण्यासाठी ओटीपी सांगा म्हणतायत", "PAY_TO_RECEIVE"),
+    ("क्यूआर कोड स्कॅन करा, पैसे जमा होतील म्हणतायत", "PAY_TO_RECEIVE"),
+], ids=["refund_pay_money", "cashback_qr", "refund_otp", "link_cashback", "otp_to_receive", "qr_to_receive"])
+
+def test_pay_or_link_to_receive_is_scam(text, category):
+    result = classify(text)
+    assert result.verdict == SCAM
+    assert result.category == category
+
+
+# Guard rails: ordinary payments and refunds must NOT be flagged as scams
+@pytest.mark.parametrize("text", [
+    "मी दूधवाल्याला दोनशे रुपये पाठवले",
+    "मला दुकानदाराकडून रिफंड मिळाला",
+], ids=["paid_milkman", "refund_received"])
+def test_ordinary_refund_talk_is_not_scam(text):
+    assert classify(text).verdict != SCAM

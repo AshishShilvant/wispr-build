@@ -17,8 +17,8 @@ REPLIES = {
         "जरा थांबा! ही कलेक्ट रिक्वेस्ट आहे. ती स्वीकारलीत तर पैसे तुमच्या "
         "खात्यातून जातील. ओळखीची नसेल तर नाकारा.",
     ("KYC_OR_BILL_THREAT", "marathi"):
-        "जरा थांबा! वीज कंपनी किंवा बँक कधीच अशी घाई करत नाही. कोणालाही पैसे "
-        "पाठवू नका. बिलावरच्या अधिकृत नंबरवरच विचारा.",
+        "जरा थांबा! बँक किंवा वीज कंपनी कधीच फोनवर अशी घाई करत नाही. "
+        "कोणालाही पैसे पाठवू नका आणि कोणतीही माहिती देऊ नका. अधिकृत नंबरवरच विचारा.",
     ("REMOTE_APP", "marathi"):
         "जरा थांबा! कोणतंही ॲप डाउनलोड करू नका आणि स्क्रीन शेअर करू नका. "
         "बँक कधीच असं सांगत नाही.",
@@ -31,12 +31,20 @@ REPLIES = {
     ("LIKELY_SAFE", "marathi"):
         "यात फसवणुकीची लक्षणं दिसत नाहीत. तरीही पिन फक्त तुम्ही स्वतः "
         "पैसे पाठवतानाच टाका.",
+    ("PAY_TO_RECEIVE", "marathi"): "जरा थांबा! पैसे मिळवण्यासाठी कधीच ओटीपी सांगावा लागत नाही, क्यूआर स्कॅन करावा लागत नाही, किंवा आधी पैसे भरावे लागत नाहीत. ही फसवणूक आहे.",
+    ("LINK_REWARD", "marathi"): "जरा थांबा! कॅशबॅक, रिफंड किंवा बक्षीसाच्या नावाने आलेल्या लिंकवर अजिबात क्लिक करू नका. अशा लिंक पैसे चोरण्यासाठीच पाठवल्या जातात.",
     ("COLLECT_REQUEST", "hinglish"):
         "Zara ruko! Ye collect request hai. Accept karoge to paise aapke "
         "account se jaayenge. Jaan-pehchaan ka nahi hai to decline karo.",
     ("REMOTE_APP", "hinglish"):
         "Zara ruko! Koi bhi app download mat karo aur screen share mat karo. "
         "Bank kabhi aisa nahi kehta.",
+    ("UNCLEAR", "hinglish"):
+        "Mujhe pakka nahi pata. Isliye abhi paise mat bhejo aur PIN mat daalo. "
+        "Pehle ghar mein kisi se pucho.",
+    ("RETRY", "marathi"):
+        "आवाज नीट ऐकू आला नाही, किंवा माहिती अपुरी आहे. "
+        "तुम्हाला आलेला मेसेज किंवा फोन कॉल पुन्हा थोडक्यात सांगा.",    
 }
 
 

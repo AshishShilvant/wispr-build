@@ -1,0 +1,16 @@
+"""Content tests: every reply and every sample must have its audio file.
+A missing file means silence in the demo, so catch it before judges do."""
+import pytest
+
+from content import REPLIES, SAMPLES, AUDIO_DIR, SAMPLES_DIR, LANG_SUFFIX
+
+
+@pytest.mark.parametrize("category, language", list(REPLIES.keys()))
+def test_every_reply_has_audio(category, language):
+    audio = AUDIO_DIR / f"{category.lower()}_{LANG_SUFFIX[language]}.mp3"
+    assert audio.exists(), f"Missing reply audio: {audio.name}"
+
+
+@pytest.mark.parametrize("sample", SAMPLES, ids=[s["file"] for s in SAMPLES])
+def test_every_sample_has_audio(sample):
+    assert (SAMPLES_DIR / sample["file"]).exists()

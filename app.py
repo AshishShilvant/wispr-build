@@ -3,7 +3,7 @@ import streamlit as st
 from dotenv import load_dotenv
 from sarvamai import SarvamAI
 
-from checker import classify, SCAM, SUSPICIOUS, LIKELY_SAFE
+from checker import classify, SCAM, SUSPICIOUS, LIKELY_SAFE, RETRY
 from content import SAMPLES, SAMPLES_DIR, get_reply
 
 load_dotenv()
@@ -25,6 +25,7 @@ VERDICT_UI = {
     SCAM: (st.error, "🛑 Scam pattern found"),
     SUSPICIOUS: (st.warning, "⚠️ Be careful: this is not clear"),
     LIKELY_SAFE: (st.success, "✅ No scam signs found"),
+    RETRY: (st.info, "🎙️ Please try again"),
 }
 
 

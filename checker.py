@@ -6,7 +6,7 @@ and as the fallback when the AI classifier is unavailable.
 import re
 from dataclasses import dataclass, field
 
-SCAM, SUSPICIOUS, LIKELY_SAFE = "SCAM", "SUSPICIOUS", "LIKELY_SAFE"
+SCAM, SUSPICIOUS, LIKELY_SAFE, RETRY = "SCAM", "SUSPICIOUS", "LIKELY_SAFE", "RETRY"
 
 # Speech-to-text often writes the same word in different ways.
 # Map every variant to one canonical English word before checking.
@@ -20,6 +20,8 @@ NORMALISE = {
     "एनीडेस्क": "anydesk", "एनी डेस्क": "anydesk", "any desk": "anydesk",
     "ओटीपी": "otp",
     "लिंक": "link",
+    "अकाउंट": "account", "अकौंट": "account",
+    "कॅशबॅक": "cashback", "कैशबैक": "cashback",
 }
 
 # Words that are risky on their own: never answer "safe" if these appear
@@ -42,6 +44,13 @@ RULES = [
                       "jackpot", "जिंकलात", "winner"], None),
     ("PRIZE_OR_JOB", ["नोकरी", "job"], ["fee", "फी", "deposit", "डिपॉझिट",
                                          "पैसे भरा", "registration"]),
+        # ENH-7 / ENH-8a: "you'll receive money" + "do something first" = scam
+    ("PAY_TO_RECEIVE", ["refund", "cashback", "receive", "मिळ", "जमा", "milega", "paise lene"],
+                       ["otp", "qr", "scan", "स्कॅन", "पैसे टाका", "पैसे भरा", "पैसे पाठवा",
+                        "fee", "फी", "paise bhejo", "paise daalo"]),
+    # ENH-8b: a link that promises a reward = scam
+    ("LINK_REWARD", ["link"],
+                    ["cashback", "refund", "prize", "बक्षीस", "offer", "ऑफर", "reward", "इनाम", "मिळ", "milega"]),
 ]
 
 
@@ -79,17 +88,32 @@ def _find(text: str, words: list) -> list:
     return found
 
 
+# Words that are clearly Hindi vs clearly Marathi (both use Devanagari script)
+HINDI_MARKERS = {"है", "हैं", "मुझे", "मैं", "क्या", "नहीं", "रहे", "रहा", "रही",
+                 "आया", "आयी", "बताओ", "करूं", "करूँ", "हूं", "हूँ", "था", "थी",
+                 "वाले", "बोला"}
+MARATHI_MARKERS = {"आहे", "आहेत", "मला", "मी", "काय", "नाही", "आलाय", "आली",
+                   "आला", "म्हणतायत", "म्हणाले", "करू", "टाका", "होईल", "असा", "आणि"}
+
+
 def detect_language(text: str) -> str:
-    """Devanagari script means Marathi; Roman script means Hinglish."""
-    return "marathi" if re.search(r"[\u0900-\u097F]", text) else "hinglish"
+    """Roman script means Hinglish. In Devanagari, count Hindi vs Marathi
+    marker words, because Hindi and Marathi share the same script."""
+    words = re.findall(r"[\u0900-\u097F]+", text)
+    if not words:
+        return "hinglish"
+    hindi = sum(1 for w in words if w in HINDI_MARKERS)
+    marathi = sum(1 for w in words if w in MARATHI_MARKERS)
+    return "hinglish" if hindi > marathi else "marathi"
 
 
 def classify(text: str) -> Result:
     language = detect_language(text)
     clean = normalise(text.strip())
 
+    # Empty or one-word input: ask the user to try again, give no verdict
     if len(clean.split()) < 2:
-        return Result("UNCLEAR", SUSPICIOUS, [], language)
+        return Result("RETRY", RETRY, [], language)
 
     for category, any_of, needs in RULES:
         hits = _find(clean, any_of)
