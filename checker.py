@@ -44,10 +44,10 @@ RULES = [
                       "jackpot", "जिंकलात", "winner"], None),
     ("PRIZE_OR_JOB", ["नोकरी", "job"], ["fee", "फी", "deposit", "डिपॉझिट",
                                          "पैसे भरा", "registration"]),
-        # ENH-7 / ENH-8a: "you'll receive money" + "do something first" = scam
+    # ENH-7 / ENH-8a: "you'll receive money" + "do something first" = scam
     ("PAY_TO_RECEIVE", ["refund", "cashback", "receive", "मिळ", "जमा", "milega", "paise lene"],
                        ["otp", "qr", "scan", "स्कॅन", "पैसे टाका", "पैसे भरा", "पैसे पाठवा",
-                        "fee", "फी", "paise bhejo", "paise daalo"]),
+                        "रुपये पाठवा", "रुपये भरा", "fee", "फी", "paise bhejo", "paise daalo"]),
     # ENH-8b: a link that promises a reward = scam
     ("LINK_REWARD", ["link"],
                     ["cashback", "refund", "prize", "बक्षीस", "offer", "ऑफर", "reward", "इनाम", "मिळ", "milega"]),

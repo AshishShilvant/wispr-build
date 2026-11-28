@@ -22,6 +22,8 @@ from checker import classify, detect_language, SCAM, SUSPICIOUS, LIKELY_SAFE
      "COLLECT_REQUEST", SCAM, "hinglish"),
     ("Bank wale ka phone aaya tha… AnyDesk download karne bola. Kya karu?",
      "REMOTE_APP", SCAM, "hinglish"),
+    ("मला… रिफंडचा मेसेज आलाय. रिफंड मिळवण्यासाठी आधी थोडे पैसे भरा म्हणतायत. भरू का?", "PAY_TO_RECEIVE", SCAM, "marathi"),
+    ("मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?", "LINK_REWARD", SCAM, "marathi"), 
 ])
 def test_demo_samples(text, expected_category, expected_verdict, expected_lang):
     result = classify(text)
@@ -105,7 +107,9 @@ def test_empty_or_short_input_asks_to_retry(text):
     ("मला एक लिंक आली आहे, त्याच्यावर क्लिक करून कॅशबॅक मिळेल म्हणतायत", "LINK_REWARD"),
     ("पैसे मिळवण्यासाठी ओटीपी सांगा म्हणतायत", "PAY_TO_RECEIVE"),
     ("क्यूआर कोड स्कॅन करा, पैसे जमा होतील म्हणतायत", "PAY_TO_RECEIVE"),
-], ids=["refund_pay_money", "cashback_qr", "refund_otp", "link_cashback", "otp_to_receive", "qr_to_receive"])
+    ("रिफंड मिळवण्यासाठी आधी दहा रुपये पाठवा म्हणतायत", "PAY_TO_RECEIVE"),
+    ("कॅशबॅक मिळेल, आधी पन्नास रुपये भरा म्हणाले", "PAY_TO_RECEIVE"),
+], ids=["refund_pay_money", "cashback_qr", "refund_otp", "link_cashback", "otp_to_receive", "qr_to_receive", "refund_send_rupees", "cashback_pay_rupees"])
 
 def test_pay_or_link_to_receive_is_scam(text, category):
     result = classify(text)
