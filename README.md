@@ -1,0 +1,207 @@
+# ✋ जरा थांबा (Jara Thamba): Voice Check Before You Pay
+
+**A Marathi-first voice assistant that tells elderly and first-time UPI users whether a message or call is a scam *before* they pay.**
+
+You describe the suspicious message or call out loud, in Marathi or Hinglish. Jara Thamba says, in a calm voice, whether it's a scam and exactly what to do next.
+
+Built solo for the **Scaler × Wispr "India Runs on Voice" Hackathon 2026**, theme: *Everyday access for all*.
+
+---
+
+## Quick start (no keys needed)
+
+```bash
+git clone https://github.com/AshishShilvant/wispr-build.git
+cd wispr-build
+docker compose up --build
+```
+
+Open **http://localhost:8501**.
+
+The app starts in **demo mode** with no API key. Click any **"Try a sample"** button:
+1. The sample plays automatically: a user describing a suspicious message.
+2. Jara Thamba's verdict and reply text appear straight away.
+3. **Click ▶ on the reply player to hear the spoken reply.** In demo mode the reply doesn't auto-play, so it can't talk over the sample.
+
+With a Sarvam key (live voice mode), you record your own message and the spoken reply **plays automatically** as soon as the verdict appears.
+
+### Environment variables
+
+| Variable | Required? | What it does |
+|---|---|---|
+| `SARVAM_API_KEY` | **No** (optional) | Turns on live voice recording (Sarvam AI speech-to-text). Without it the app runs in demo mode, and the mic section shows *"Voice recording: key not set."* |
+
+To try live voice: copy `.env.example` to `.env`, paste your key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai) and restart. Docker Compose passes the key into the container automatically. The key is never baked into the image (`.dockerignore` excludes `.env`).
+
+### Run without Docker
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+---
+
+## Why this exists
+
+My parents are in their 60s and use UPI every day, just like many older and first-time UPI users across Maharashtra who think and speak in Marathi. People like them regularly get calls or messages saying, "Enter your PIN to get a refund," "Your electricity will be cut tonight," or "Click this link for cashback." Because they cannot easily tell what is real and the family member they would normally ask is not always around, they are the ones who get hurt the most.
+
+The scale of this problem is massive and happening daily. According to a Rajya Sabha reply, UPI frauds in FY26 up to 15 March 2026 reached 16.29 lakh incidents worth ₹1,226.37 crore, the highest year ever. Close to home, Maharashtra Cyber logged 2,08,767 complaints and ₹2,119.69 crore of reported cyber fraud between January and August 2026. In Pune city alone, there were 536 cyber financial fraud cases worth around ₹200 crore between January and May 2026. Scam waves hit thousands of people at once, leaving families to repeatedly check messages for their parents.
+
+Why now and why voice? Because the scam reaches elderly users through phone calls and voice, yet almost every tool to verify it is typing-first and in English. Speaking in Marathi is how they naturally ask for help, and Indian-language voice AI is finally accurate enough to understand regional speech.
+
+Their alternatives fall short: calling a son or daughter who may be busy at work, dialing the 1930 helpline, which only helps after the money is already gone, or reading text-heavy English warnings inside bank apps. Jara Thamba sits right in that critical gap before they pay.
+
+**The key design decision:** Jara Thamba checks *before* you act, not during the call. You can't use the mic while you're on a scam call, and the moment of risk is when you're about to pay, enter a PIN or click a link.
+
+---
+
+## What it does
+
+### Two modes, one checker
+
+| | **Mode 1: demo (no key)** | **Mode 2: live voice (key set)** |
+|---|---|---|
+| Input | 8 pre-recorded sample descriptions | Your voice, through the browser mic |
+| Speech-to-text | Not needed (transcripts are built in) | Sarvam AI `saaras:v4`, Marathi (`mr-IN`) |
+| Scam check | **Offline rule-based checker** (same code in both modes) | Same |
+| Reply | Pre-recorded spoken reply + text | Same, auto-plays |
+
+The checker is fully offline: no LLM, no network call. It gives the same answer every time, it's free to run, and it keeps working if any voice provider goes down.
+
+### Scam patterns it flags
+
+| Verdict | Category | Example (what the user might say) | Sample button |
+|---|---|---|---|
+| 🛑 Scam | `REFUND_PIN`: PIN asked for to "receive" money | रिफंडसाठी पिन टाका म्हणतायत | 📩 Refund message asks for PIN |
+| 🛑 Scam | `PAY_TO_RECEIVE`: pay, share an OTP or scan a QR to "receive" a refund or cashback | रिफंड मिळवण्यासाठी आधी पैसे भरा / दहा रुपये पाठवा / ओटीपी सांगा | 💰 Refund: pay money first |
+| 🛑 Scam | `LINK_REWARD`: a link that promises cashback, a refund or a prize | लिंकवर क्लिक केलं तर कॅशबॅक मिळेल | 🔗 Link promises cashback |
+| 🛑 Scam | `KYC_OR_BILL_THREAT`: KYC, bank account or electricity cut-off threats | आज रात्री वीज कापणार / KYC करा नाहीतर खाते बंद | 📞 Electricity will be cut tonight |
+| 🛑 Scam | `PRIZE_OR_JOB`: lottery, prize or job that needs a fee first | लॉटरी लागली, आधी पाचशे रुपये भरा | 🎁 Lottery prize, pay a fee first |
+| 🛑 Scam | `COLLECT_REQUEST`: a UPI collect request from a stranger | Ek collect request aaya hai… accept karu? | 💸 Collect request (Hinglish) |
+| 🛑 Scam | `REMOTE_APP`: AnyDesk, TeamViewer or screen share | Bank wale ne AnyDesk download karne bola | 🖥️ Bank says install AnyDesk (Hinglish) |
+| ⚠️ Be careful | `UNCLEAR`: a risky word (PIN, OTP, QR, link, refund) with no clear scam story | मला एक ओटीपी आला आहे | No sample: live voice only |
+| ✅ No scam signs | `LIKELY_SAFE`: an ordinary payment | मी भाजीवाल्याला पन्नास रुपये पाठवतोय | 🥬 Paying the vegetable seller |
+| 🎙️ Try again | `RETRY`: silence or too little to judge | (silence) / हॅलो | No sample: live voice only |
+
+**Safety-first by design:** when in doubt, the checker says *"be careful"*, never *"safe"*. A false alarm costs a phone call to family; a false "safe" costs someone's savings.
+
+### Languages
+
+- **Marathi first**: every category has a Marathi reply.
+- **Hinglish supported**: language is detected from marker words (है/मुझे/क्या vs आहे/मला/काय), so Hindi spoken in Devanagari gets a Hinglish reply where one exists, with a Marathi fallback.
+
+---
+
+## How it's built
+
+| Part | Choice |
+|---|---|
+| UI | Python + Streamlit |
+| Speech-to-text | Sarvam AI `saaras:v4` (Mode 2 only) |
+| Scam detection | Offline rule engine (`checker.py`): normalisation of Devanagari, Roman and misheard spellings → ordered rules → safety-first fallback |
+| Spoken replies | Sarvam Bulbul v4 voice (`shubh_enhi_ads`, 0.95× pace), **pre-recorded and human-reviewed**, so every reply is exactly what we approved |
+| Packaging | Docker + Docker Compose; starts with no key |
+| Tests | Pytest, 57 tests |
+
+```
+app.py              UI: samples, mic, verdict box, audio
+checker.py          offline scam rules, normalisation, language detection
+content.py          reply texts, audio lookup (Hinglish → Marathi fallback), sample list
+audio/              13 spoken replies (Jara Thamba's voice)
+samples/            8 sample user descriptions (a different voice)
+tests/              Pytest suite
+.streamlit/         config: usage statistics off, minimal toolbar
+```
+
+---
+
+## Testing and quality
+
+I'm a QA engineer by profession, so testing drove this build rather than coming at the end.
+
+### Run the tests yourself
+
+```bash
+docker compose run --rm jara-thamba pytest -v     # inside the container (Linux)
+pytest -v                                          # or locally
+```
+
+**57 tests, all passing**, on Windows and inside the Linux container:
+
+| Test group | What it proves |
+|---|---|
+| Demo samples (8) | Every sample button gives the right category, verdict and language |
+| Scam rules | Each scam pattern, including the ones found during exploratory testing |
+| **Guard rails** | Ordinary payments and *"मला रिफंड मिळाला"* (I got my refund) are **not** flagged as scams; no false alarms from the new rules |
+| Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red |
+| Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish |
+| Retry | Empty, blank and one-word input asks the user to try again |
+| Content integrity (21) | Every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
+
+![Pytest inside Docker](docs/test-evidence/pytest-in-docker.png)
+
+### How I tested
+
+1. **Exploratory testing by voice**: 14 real spoken cases in Marathi and Hinglish through the live mic (test log: Session 1).
+2. **Test-first bug fixing**: every bug got a failing Pytest test *before* the fix (red → green).
+3. **Three-layer regression**: automated suite → live mic (Mode 2) → no-key demo (Mode 1), then again inside Docker.
+4. **Real users**: my parents (60+) listened to the replies and picked the speaking pace (0.95×).
+5. **Secret hygiene**: verified the API key was never committed, in any file or any past commit, before making the repo public.
+
+### Bugs found and fixed
+
+| ID | What testing found | Fix |
+|---|---|---|
+| BUG-1 | "रिफंडसाठी **पैसे** टाका" was marked **safe** (found when I said पैसे instead of पिन by accident) | Refund and cashback treated as high-risk |
+| BUG-3 | "बँक **अकाउंट** ब्लॉक होईल" marked **safe**: the speech-to-text wrote "account" in Devanagari | Normalise Devanagari spellings |
+| BUG-4 | Hindi spoken in Devanagari was detected as Marathi | Marker-word language detection |
+| ENH-5 | Silence or "हॅलो" got a scam-style verdict | New "please try again" verdict |
+| ISSUE-6 | A KYC call got a reply about the electricity company | Generic bank/bill reply |
+| ENH-7 / 8 | Refund-pay-first, OTP/QR-to-receive and link-for-cashback only got *"be careful"* | New `PAY_TO_RECEIVE` and `LINK_REWARD` rules + replies |
+| ENH-10 | "आधी **दहा रुपये** पाठवा" (scammer names a small amount) slipped through | Added "रुपये पाठवा / रुपये भरा" |
+| ENH-11 | The two most common scams had no sample, so they were invisible in demo mode | Two new sample buttons, scams listed first |
+
+*IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #9 aren't bugs in the scam check; they're listed under Known limitations below.*
+
+**The most important one wasn't a code bug.** During regression, the refund-pay-first and link-for-cashback cases *passed against the spec* (amber, "be careful"). I challenged the spec itself: a scam checker that only says "be careful" to the most common UPI scams fails its purpose. The spec changed, the tests changed first, then the code.
+
+### Known limitations (honest list)
+
+- **Pattern-based, not AI.** It recognises the 7 scam patterns above. If a message contains a risky word it doesn't recognise (PIN, OTP, QR, link, refund…), it answers *"be careful"*, not *"safe"*. A scam with **none** of those words (for example, "your son had an accident, send money now") can still show *"no scam signs"*. Even then, the reply reminds the user to enter a PIN only when they are sending money themselves. Closing this gap is the first roadmap item.
+- **"मी माझा पिन कोणालाही सांगत नाही"** (I never share my PIN) shows amber. That's a deliberate trade-off: handling negation risks marking real scams as safe.
+- **ISSUE-2:** if two recordings in a row give the identical reply, Streamlit doesn't auto-replay the second one (the verdict still shows). This is a prototype quirk.
+- **ISSUE-9:** for silence, the caption shows "Language: hinglish". This is cosmetic; the retry reply is still in Marathi.
+- The live mic needs a Sarvam key; demo mode covers every scam category without one.
+
+---
+
+## Built with voice
+
+I built this project with Wispr Flow: I dictated my requirements and prompts to my AI assistant, and wrote this README and the pitch deck out loud. In English, dictation was fast, smooth and accurate for prompts and documentation.
+
+Marathi was a different story. When I spoke Marathi, "पिन टाकू का" came out as "Pintakoka", and "UPI" was heard as "UPS". That gap matters for this product: the people Jara Thamba is built for speak Marathi, so live voice mode uses Sarvam AI's Indian-language speech-to-text. In my testing it transcribed Marathi accurately enough for the checker, and when it misheard a word ("आलाय" as "जाळाय"), the scam was still caught.
+
+---
+
+## Privacy
+
+- **Demo mode sends nothing anywhere**: the checker runs locally.
+- **Live mode** sends the recording to Sarvam AI for speech-to-text only. The scam check itself still runs locally.
+- No accounts, no storage of recordings or transcripts, and Streamlit usage statistics are switched off.
+
+---
+
+## Roadmap (not built yet)
+
+- **WhatsApp delivery**: forward a suspicious message or send a voice note, get a voice-note reply.
+- **Phone helpline** (IVR) for users without smartphones.
+- **AI classifier** for unseen scam phrasing (such as "relative in trouble" scams with no risky words), with this offline checker kept as the fallback.
+- More Indian languages, and Hinglish versions of every reply.
+- Pilots with senior-citizen associations in Pune, then bank branches.
+
+---
+
+*Built by Ashish Shilvant: QA and test automation (14+ years, BFSI/payments).*
