@@ -1,0 +1,7 @@
+services:
+  jara-thamba:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}

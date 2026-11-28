@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+.git/
+*.wav
+*.m4a
+transcript.txt
+reply_stream.mp3
