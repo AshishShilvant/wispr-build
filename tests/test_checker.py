@@ -23,7 +23,8 @@ from checker import classify, detect_language, SCAM, SUSPICIOUS, LIKELY_SAFE
     ("Bank wale ka phone aaya tha… AnyDesk download karne bola. Kya karu?",
      "REMOTE_APP", SCAM, "hinglish"),
     ("मला… रिफंडचा मेसेज आलाय. रिफंड मिळवण्यासाठी आधी थोडे पैसे भरा म्हणतायत. भरू का?", "PAY_TO_RECEIVE", SCAM, "marathi"),
-    ("मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?", "LINK_REWARD", SCAM, "marathi"), 
+    ("मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?", "LINK_REWARD", SCAM, "marathi"),
+    ("मला… मेसेज आलाय, माझ्या मुलाचा ॲक्सिडेंट झालाय. लगेच पैसे पाठवा म्हणतायत. पाठवू का?", "FAMILY_EMERGENCY", SCAM, "marathi"), 
 ])
 def test_demo_samples(text, expected_category, expected_verdict, expected_lang):
     result = classify(text)
@@ -124,3 +125,26 @@ def test_pay_or_link_to_receive_is_scam(text, category):
 ], ids=["paid_milkman", "refund_received"])
 def test_ordinary_refund_talk_is_not_scam(text):
     assert classify(text).verdict != SCAM
+
+
+# ---------- ENH-14: family-emergency scam (real-user test U6, 30 Nov) ----------
+# Someone else asks the user to send money + a relative-in-trouble story = scam
+@pytest.mark.parametrize("text", [
+    "मला मेसेज आला होता की माझ्या मुलाचा ॲक्सिडेंट झाला आहे. पैसे पाठवायला सांगत आहेत. काय करू?",  # U6 exact
+    "तुमचा मुलगा हॉस्पिटलमध्ये आहे, लगेच पैसे पाठवा म्हणाले",
+    "पोलीस स्टेशनमधून फोन आला, मुलगा अडकला आहे, पैसे पाठवा म्हणतायत",
+    "Mere bete ka accident ho gaya, hospital mein hai, paise bhejne bola",
+], ids=["U6_accident_mr", "hospital_mr", "police_stuck_mr", "accident_hinglish"])
+def test_family_emergency_is_scam(text):
+    result = classify(text)
+    assert result.verdict == SCAM
+    assert result.category == "FAMILY_EMERGENCY"
+
+
+# Someone else asking for money, even with no story, must never be green
+@pytest.mark.parametrize("text", [
+    "पैसे पाठवायला सांगत आहेत, पाठवू का?",
+    "Koi phone pe paise bhejne bol raha hai",
+], ids=["asked_to_send_mr", "asked_to_send_hinglish"])
+def test_third_party_asking_for_money_is_never_safe(text):
+    assert classify(text).verdict != LIKELY_SAFE

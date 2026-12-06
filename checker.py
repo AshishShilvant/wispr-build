@@ -26,7 +26,10 @@ NORMALISE = {
 
 # Words that are risky on their own: never answer "safe" if these appear
 HIGH_RISK = ["pin", "otp", "link", "qr", "cvv", "anydesk", "teamviewer",
-             "screen share", "स्क्रीन शेअर", "refund", "cashback"]
+             "screen share", "स्क्रीन शेअर", "refund", "cashback",
+             # ENH-14: someone ELSE is asking the user to send money
+             "पाठवायला सांग", "पाठवा म्हण", "भरायला सांग",
+             "bhejne bol", "bhejne ko bol", "bhejo bol"]
 
 # Rules are checked in order: (category, any of these words, AND one of these)
 RULES = [
@@ -51,6 +54,15 @@ RULES = [
     # ENH-8b: a link that promises a reward = scam
     ("LINK_REWARD", ["link"],
                     ["cashback", "refund", "prize", "बक्षीस", "offer", "ऑफर", "reward", "इनाम", "मिळ", "milega"]),
+    # ENH-14: relative-in-trouble story + a request for money = scam
+    ("FAMILY_EMERGENCY", ["accident", "ॲक्सिडेंट", "अ‍ॅक्सिडेंट", "एक्सीडेंट",
+                          "hospital", "हॉस्पिटल", "अस्पताल",
+                          "police", "पोलीस", "पुलिस",
+                          "अडकला", "अडकली", "phas gaya", "fas gaya",
+                          "emergency", "इमर्जन्सी"],
+                         ["पैसे पाठवा", "पैसे भरा", "पैसे टाका", "रुपये पाठवा", "पैसे हव",
+                          "paise bhejne", "paise bhejo", "paise bhejna",
+                          "paise chahiye", "paise daalo", "send money"]),                
 ]
 
 
