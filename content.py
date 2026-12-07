@@ -42,6 +42,13 @@ REPLIES = {
     ("UNCLEAR", "hinglish"):
         "Mujhe pakka nahi pata. Isliye abhi paise mat bhejo aur PIN mat daalo. "
         "Pehle ghar mein kisi se pucho.",
+        # ENH-12 / ENH-13: link wrapped in a banking pretext
+    ("BANK_LINK", "marathi"):
+        "जरा थांबा! बँक कधीच पैसे तपासायला, खातं चालू ठेवायला किंवा कार्ड बंद करायला लिंक पाठवत नाही. "
+        "त्या लिंकवर अजिबात क्लिक करू नका. कार्डच्या मागच्या नंबरवर फोन करा किंवा बँकेत स्वतः जाऊन विचारा.",
+    ("BANK_LINK", "hinglish"):
+        "Zara ruko! Bank kabhi paise check karne, account chalu rakhne ya card band karne ke liye link nahi bhejta. "
+        "Us link par bilkul click mat karo. Card ke peeche wale number par call karo ya khud bank jaakar pucho.",
     # ENH-14: family-emergency scam
     ("FAMILY_EMERGENCY", "marathi"):
         "जरा थांबा! घरच्यांचा अपघात किंवा अडचण सांगून पैसे मागणं ही नेहमीची फसवणूक आहे. "
@@ -78,7 +85,10 @@ SAMPLES = [
      "transcript": "मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?"},
     {"label": "🚑 Son's accident, send money",
      "file": "09_family_emergency_mr.mp3",
-     "transcript": "मला… मेसेज आलाय, माझ्या मुलाचा ॲक्सिडेंट झालाय. लगेच पैसे पाठवा म्हणतायत. पाठवू का?"},  
+     "transcript": "मला… मेसेज आलाय, माझ्या मुलाचा ॲक्सिडेंट झालाय. लगेच पैसे पाठवा म्हणतायत. पाठवू का?"},
+    {"label": "🏦 Bank: money credited, click link",
+     "file": "10_bank_link_mr.mp3",
+     "transcript": "मला बँकेचा मेसेज आलाय, खात्यात पैसे जमा झालेत. चेक करायला लिंकवर क्लिक करा म्हणतायत. करू का?"},   
     {"label": "📞 Electricity will be cut tonight",
      "file": "02_bill_threat_mr.mp3",
      "transcript": "फोन आला होता… लाईट बिल भरलं नाही तर आज रात्री वीज कापणार "
