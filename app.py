@@ -89,7 +89,15 @@ if not HAS_KEY:
 else:
     audio = st.audio_input("Record")
     if audio is not None:
-        with st.spinner("Listening..."):
-            text, lang = transcribe(audio.getvalue())
+        try:
+            with st.spinner("Listening..."):
+                text, lang = transcribe(audio.getvalue())
+        except Exception:
+            # Network down or Sarvam unavailable: never show a crash on stage
+            st.error(
+                "🔌 आवाज ओळखण्याची सेवा आत्ता उपलब्ध नाही. वरचे नमुने वापरून पाहा.\n\n"
+                "Voice service is unavailable right now. Please try a sample above."
+            )
+            st.stop()
         st.markdown(f"**You said:** {text}")
         show_result(text, autoplay_reply=True)
