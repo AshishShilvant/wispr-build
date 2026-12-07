@@ -88,6 +88,8 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | ✅ No scam signs | `LIKELY_SAFE`: an ordinary payment you are making yourself | मी भाजीवाल्याला पन्नास रुपये पाठवतोय | 🥬 Paying the vegetable seller |
 | 🎙️ Try again | `RETRY`: silence or too little to judge | (silence) / हॅलो | No sample: live voice only |
 
+**After every 🛑 result**, the app also shows the national cyber-fraud helpline **📞 1930** and a link to **cybercrime.gov.in**, with one line in Marathi or Hinglish: *if money has already left your account, call 1930 right away*.
+
 **Safety-first by design:** when in doubt, the checker says *"be careful"*, never *"safe"*. A false alarm costs a phone call to family; a false "safe" costs someone's savings.
 
 ### Languages
@@ -154,7 +156,8 @@ pytest -v                                          # or locally
 2. **Test-first bug fixing**: every bug got a failing Pytest test *before* the fix (red → green).
 3. **Three-layer regression**: automated suite → live mic (Mode 2) → no-key demo (Mode 1), then again inside Docker.
 4. **Real users**: my parents (60+) listened to the replies and picked the speaking pace (0.95×). A family member sent WhatsApp voice notes describing real scam messages in their own words; I played them into the live mic. Their exact transcripts became the failing tests for ENH-12 and ENH-13.
-5. **Secret hygiene**: verified the API key was never committed, in any file or any past commit, before making the repo public.
+5. **Failure testing**: switched Wi-Fi off mid-demo to check that live voice fails gracefully and the offline samples keep working.
+6. **Secret hygiene**: verified the API key was never committed, in any file or any past commit, before making the repo public.
 
 ### Bugs found and fixed
 
@@ -171,6 +174,8 @@ pytest -v                                          # or locally
 | ENH-12 | Real user: "money has been credited to your account, click the link to check" (Marathi and Hindi) only got *"be careful"* | New `BANK_LINK` rule: a link + any bank, account, card or credited word |
 | ENH-13 | Real user: "you asked to close your debit card; if not, click the link" only got *"be careful"* | Card words added to the account-threat rule; covered by `BANK_LINK` |
 | ENH-14 | **"My son had an accident, they're asking me to send money" was marked safe** | New `FAMILY_EMERGENCY` rule; anyone else asking you to send money is never green |
+| ENH-15 | Risk review for the live demo: if the network or the speech-to-text service failed, the app crashed with an error screen | Calm Marathi + English "voice service unavailable, try a sample" message; tested by switching Wi-Fi off and on |
+| ENH-16 | A scam warning didn't say what to do if money was already lost | 1930 helpline badge + cybercrime.gov.in link on every 🛑 result |
 
 *IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #9 aren't bugs in the scam check; they're listed under Known limitations below.*
 
