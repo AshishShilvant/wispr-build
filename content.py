@@ -58,7 +58,29 @@ REPLIES = {
         "Paise bhejne se pehle khud unke apne number par call karke confirm karo.",
     ("RETRY", "marathi"):
         "आवाज नीट ऐकू आला नाही, किंवा माहिती अपुरी आहे. "
-        "तुम्हाला आलेला मेसेज किंवा फोन कॉल पुन्हा थोडक्यात सांगा.",    
+        "तुम्हाला आलेला मेसेज किंवा फोन कॉल पुन्हा थोडक्यात सांगा.",
+    # Hinglish versions of the remaining categories (so Hindi speakers never get Marathi)
+    ("REFUND_PIN", "hinglish"):
+        "Zara ruko! Paise lene ke liye kabhi PIN nahi daalna padta. "
+        "Ye message nakli hai, us link par bilkul click mat kijiye.",
+    ("KYC_OR_BILL_THREAT", "hinglish"):
+        "Zara ruko! Bank ya bijli company kabhi phone par aisi jaldbaazi nahi karti. "
+        "Kisi ko paise mat bhejiye aur koi jaankari mat dijiye. Sirf official number par hi puchhiye.",
+    ("PRIZE_OR_JOB", "hinglish"):
+        "Zara ruko! Inaam ya naukri ke liye pehle paise maangne wale log fraud hote hain. "
+        "Unhe bilkul paise mat dijiye.",
+    ("PAY_TO_RECEIVE", "hinglish"):
+        "Zara ruko! Paise lene ke liye na toh OTP batana padta hai, na QR scan karna padta hai, aur na hi pehle paise dene padte hain. "
+        "Ye fraud hai.",
+    ("LINK_REWARD", "hinglish"):
+        "Zara ruko! Cashback, refund ya inaam ke naam par aaye link par bilkul click mat kijiye. "
+        "Aise link paise churane ke liye hi bheje jaate hain.",
+    ("LIKELY_SAFE", "hinglish"):
+        "Isme fraud jaisa kuch nahi lag raha hai. "
+        "Phir bhi, PIN sirf tabhi daaliye jab aap khud kisi ko paise bhej rahe hon.",
+    ("RETRY", "hinglish"):
+        "Awaaz theek se sunai nahi di, ya jaankari adhoori hai. "
+        "Aapko jo message ya phone call aaya hai, woh phir se short mein bataiye.",    
 }
 
 
