@@ -177,3 +177,11 @@ def test_hindi_full_stop_does_not_hide_marker_word():
     # STT ends Hindi sentences with "।" — the last word must still count
     from checker import detect_language
     assert detect_language("मी दुकानवर सब्जीचे पैसे दे रहा हूं।") == "hinglish"
+
+
+# BUG-19: silence must get the default Marathi retry, not Hindi
+@pytest.mark.parametrize("text", ["", "   ", " . "])
+def test_silence_defaults_to_marathi(text):
+    result = classify(text)
+    assert result.category == "RETRY"
+    assert result.language == "marathi"

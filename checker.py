@@ -120,7 +120,10 @@ def detect_language(text: str) -> str:
     # Skip । and ॥ (U+0964/0965) so "हूं।" is read as the word "हूं"
     words = re.findall(r"[\u0900-\u0963\u0966-\u097F]+", text)
     if not words:
-        return "hinglish"
+        # BUG-19: no letters at all (silence, punctuation): use the default, Marathi
+        if not re.search(r"[a-zA-Z]", text):
+            return "marathi"
+        return "hinglish"   # Roman script means Hinglish
     hindi = sum(1 for w in words if w in HINDI_MARKERS)
     marathi = sum(1 for w in words if w in MARATHI_MARKERS)
     return "hinglish" if hindi > marathi else "marathi"
