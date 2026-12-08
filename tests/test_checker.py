@@ -171,3 +171,9 @@ def test_bank_pretext_scams(text, category):
 ], ids=["bank_statement_no_link", "family_link_no_bank"])
 def test_bank_or_link_alone_is_not_scam(text):
     assert classify(text).verdict != SCAM
+
+
+def test_hindi_full_stop_does_not_hide_marker_word():
+    # STT ends Hindi sentences with "।" — the last word must still count
+    from checker import detect_language
+    assert detect_language("मी दुकानवर सब्जीचे पैसे दे रहा हूं।") == "hinglish"

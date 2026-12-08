@@ -117,7 +117,8 @@ MARATHI_MARKERS = {"आहे", "आहेत", "मला", "मी", "का�
 def detect_language(text: str) -> str:
     """Roman script means Hinglish. In Devanagari, count Hindi vs Marathi
     marker words, because Hindi and Marathi share the same script."""
-    words = re.findall(r"[\u0900-\u097F]+", text)
+    # Skip । and ॥ (U+0964/0965) so "हूं।" is read as the word "हूं"
+    words = re.findall(r"[\u0900-\u0963\u0966-\u097F]+", text)
     if not words:
         return "hinglish"
     hindi = sum(1 for w in words if w in HINDI_MARKERS)
