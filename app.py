@@ -40,7 +40,17 @@ def show_result(transcript: str, autoplay_reply: bool):
         st.audio(str(reply_audio), autoplay=autoplay_reply)
     else:
         st.caption("Reply audio not available for this case yet.")
-
+        # Confirmed scam pattern: show where to report if money is already lost
+    if result.verdict == SCAM:
+        if result.language == "hinglish":
+            st.markdown("**Agar aapke account se paise pehle hi chale gaye hain, to turant 1930 par call karein** "
+                        "(National Cyber Crime Helpline) ya cybercrime.gov.in par shikayat karein.")
+        else:
+            st.markdown("**जर तुमच्या खात्यामधून पैसे आधीच गेले असतील, तर लगेच 1930 वर फोन करा** "
+                        "(राष्ट्रीय सायबर हेल्पलाइन) किंवा cybercrime.gov.in वर तक्रार करा.")
+        c1, c2 = st.columns(2)
+        c1.badge("**1930**", icon="📞", color="red", help="National Cyber Crime Helpline")
+        c2.link_button("🌐 cybercrime.gov.in", "https://cybercrime.gov.in")
     why = ", ".join(result.matched) if result.matched else "no risky words"
     st.caption(f"Category: {result.category} · Language: {result.language} · Matched: {why}")
 
@@ -89,7 +99,15 @@ if not HAS_KEY:
 else:
     audio = st.audio_input("Record")
     if audio is not None:
-        with st.spinner("Listening..."):
-            text, lang = transcribe(audio.getvalue())
+        try:
+            with st.spinner("Listening..."):
+                text, lang = transcribe(audio.getvalue())
+        except Exception:
+            # Network down or Sarvam unavailable: never show a crash on stage
+            st.error(
+                "🔌 आवाज ओळखण्याची सेवा आत्ता उपलब्ध नाही. वरचे नमुने वापरून पाहा.\n\n"
+                "Voice service is unavailable right now. Please try a sample above."
+            )
+            st.stop()
         st.markdown(f"**You said:** {text}")
         show_result(text, autoplay_reply=True)

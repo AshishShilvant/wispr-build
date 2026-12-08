@@ -26,7 +26,10 @@ NORMALISE = {
 
 # Words that are risky on their own: never answer "safe" if these appear
 HIGH_RISK = ["pin", "otp", "link", "qr", "cvv", "anydesk", "teamviewer",
-             "screen share", "स्क्रीन शेअर", "refund", "cashback"]
+             "screen share", "स्क्रीन शेअर", "refund", "cashback",
+             # ENH-14: someone ELSE is asking the user to send money
+             "पाठवायला सांग", "पाठवा म्हण", "भरायला सांग",
+             "bhejne bol", "bhejne ko bol", "bhejo bol"]
 
 # Rules are checked in order: (category, any of these words, AND one of these)
 RULES = [
@@ -35,9 +38,15 @@ RULES = [
     ("COLLECT_REQUEST", ["collect"], None),
     ("REFUND_PIN", ["pin"], ["refund", "cashback", "receive", "मिळ",
                              "जमा", "lene ke liye", "paise lene"]),
+    # ENH-12 / ENH-13: a link wrapped in a banking pretext = scam
+    ("BANK_LINK", ["link"],
+                  ["bank", "बँक", "बैंक", "account", "खाते", "खातं", "खाता",
+                   "card", "कार्ड", "debit", "डेबिट", "credit", "credited",
+                   "जमा", "रक्कम"]),                         
     ("KYC_OR_BILL_THREAT", ["kyc"], None),
     ("KYC_OR_BILL_THREAT", ["वीज", "लाईट बिल", "light bill", "electricity",
-                            "बिजली", "bill", "बिल", "account", "खाते"],
+                            "बिजली", "bill", "बिल", "account", "खाते",
+                            "card", "कार्ड", "debit", "डेबिट"],
                            ["कापणार", "कट", "cut", "band", "बंद", "block",
                             "ब्लॉक", "suspend"]),
     ("PRIZE_OR_JOB", ["lottery", "लॉटरी", "बक्षीस", "prize", "इनाम",
@@ -51,6 +60,15 @@ RULES = [
     # ENH-8b: a link that promises a reward = scam
     ("LINK_REWARD", ["link"],
                     ["cashback", "refund", "prize", "बक्षीस", "offer", "ऑफर", "reward", "इनाम", "मिळ", "milega"]),
+    # ENH-14: relative-in-trouble story + a request for money = scam
+    ("FAMILY_EMERGENCY", ["accident", "ॲक्सिडेंट", "अ‍ॅक्सिडेंट", "एक्सीडेंट",
+                          "hospital", "हॉस्पिटल", "अस्पताल",
+                          "police", "पोलीस", "पुलिस",
+                          "अडकला", "अडकली", "phas gaya", "fas gaya",
+                          "emergency", "इमर्जन्सी"],
+                         ["पैसे पाठवा", "पैसे भरा", "पैसे टाका", "रुपये पाठवा", "पैसे हव",
+                          "paise bhejne", "paise bhejo", "paise bhejna",
+                          "paise chahiye", "paise daalo", "send money"]),                
 ]
 
 

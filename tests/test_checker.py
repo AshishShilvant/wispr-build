@@ -23,7 +23,9 @@ from checker import classify, detect_language, SCAM, SUSPICIOUS, LIKELY_SAFE
     ("Bank wale ka phone aaya tha… AnyDesk download karne bola. Kya karu?",
      "REMOTE_APP", SCAM, "hinglish"),
     ("मला… रिफंडचा मेसेज आलाय. रिफंड मिळवण्यासाठी आधी थोडे पैसे भरा म्हणतायत. भरू का?", "PAY_TO_RECEIVE", SCAM, "marathi"),
-    ("मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?", "LINK_REWARD", SCAM, "marathi"), 
+    ("मला… एक लिंक आलीय. त्यावर क्लिक केलं तर पाचशे रुपये कॅशबॅक मिळेल म्हणतायत. क्लिक करू का?", "LINK_REWARD", SCAM, "marathi"),
+    ("मला… मेसेज आलाय, माझ्या मुलाचा ॲक्सिडेंट झालाय. लगेच पैसे पाठवा म्हणतायत. पाठवू का?", "FAMILY_EMERGENCY", SCAM, "marathi"),
+    ("मला बँकेचा मेसेज आलाय, खात्यात पैसे जमा झालेत. चेक करायला लिंकवर क्लिक करा म्हणतायत. करू का?", "BANK_LINK", SCAM, "marathi"), 
 ])
 def test_demo_samples(text, expected_category, expected_verdict, expected_lang):
     result = classify(text)
@@ -123,4 +125,49 @@ def test_pay_or_link_to_receive_is_scam(text, category):
     "मला दुकानदाराकडून रिफंड मिळाला",
 ], ids=["paid_milkman", "refund_received"])
 def test_ordinary_refund_talk_is_not_scam(text):
+    assert classify(text).verdict != SCAM
+
+
+# ---------- ENH-14: family-emergency scam (real-user test U6, 30 Nov) ----------
+# Someone else asks the user to send money + a relative-in-trouble story = scam
+@pytest.mark.parametrize("text", [
+    "मला मेसेज आला होता की माझ्या मुलाचा ॲक्सिडेंट झाला आहे. पैसे पाठवायला सांगत आहेत. काय करू?",  # U6 exact
+    "तुमचा मुलगा हॉस्पिटलमध्ये आहे, लगेच पैसे पाठवा म्हणाले",
+    "पोलीस स्टेशनमधून फोन आला, मुलगा अडकला आहे, पैसे पाठवा म्हणतायत",
+    "Mere bete ka accident ho gaya, hospital mein hai, paise bhejne bola",
+], ids=["U6_accident_mr", "hospital_mr", "police_stuck_mr", "accident_hinglish"])
+def test_family_emergency_is_scam(text):
+    result = classify(text)
+    assert result.verdict == SCAM
+    assert result.category == "FAMILY_EMERGENCY"
+
+
+# Someone else asking for money, even with no story, must never be green
+@pytest.mark.parametrize("text", [
+    "पैसे पाठवायला सांगत आहेत, पाठवू का?",
+    "Koi phone pe paise bhejne bol raha hai",
+], ids=["asked_to_send_mr", "asked_to_send_hinglish"])
+def test_third_party_asking_for_money_is_never_safe(text):
+    assert classify(text).verdict != LIKELY_SAFE
+
+
+# ---------- ENH-12 / ENH-13: link wrapped in a banking pretext (real-user tests U2, U3, U5) ----------
+@pytest.mark.parametrize("text, category", [
+    ("मुझे एक मेसेज आया है की मेरे बँक अकाउंट मे कुछ पैसे जमा हुए है अगर मुझे वो चेक करना है तो एक लिंक दिया गया है जिसमे मुझे क्लिक करना है क्या मैं इसको क्लिक करू", "BANK_LINK"),
+    ("मला एक मेसेज आला आहे माझ्या ज्या बँकेमध्ये माझं खातं आहे त्या बँकेकडून की माझ्या अकाउंटमध्ये काही रक्कम जमा झाली आहे. ती रक्कम चेक करण्यासाठी त्यांनी त्याच्यामध्ये खाली एक लिंक दिली आहे. या लिंकवरती क्लिक करून", "BANK_LINK"),
+    ("मेरी बँक से मुझे एक मेसेज आया है की मैंने अपना डेबिट कार्ड बंद करवाने के लिए रिक्वेस्ट डाली है अगर मैंने ये रिक्वेस्ट नही डाली है तो एक लिंक शेअर की गई है जिसमे मुझे क्लिक करना करना है उस लिंक पे मैं क्लिक करू", "BANK_LINK"),
+    ("तुमचं डेबिट कार्ड बंद होईल, ओटीपी सांगा म्हणाले", "KYC_OR_BILL_THREAT"),
+], ids=["U2_credited_link_hi", "U3_credited_link_mr", "U5_card_closure_link_hi", "card_block_no_link_mr"])
+def test_bank_pretext_scams(text, category):
+    result = classify(text)
+    assert result.verdict == SCAM
+    assert result.category == category
+
+
+# Guard rails: bank talk without a link, or a link without bank talk, must NOT be red
+@pytest.mark.parametrize("text", [
+    "बँकेने मला स्टेटमेंट पाठवलं आहे",
+    "मुलीने मला यूट्यूबची लिंक पाठवली आहे",
+], ids=["bank_statement_no_link", "family_link_no_bank"])
+def test_bank_or_link_alone_is_not_scam(text):
     assert classify(text).verdict != SCAM

@@ -64,7 +64,7 @@ Their alternatives fall short: calling a son or daughter who may be busy at work
 
 | | **Mode 1: demo (no key)** | **Mode 2: live voice (key set)** |
 |---|---|---|
-| Input | 8 pre-recorded sample descriptions | Your voice, through the browser mic |
+| Input | 10 pre-recorded sample descriptions | Your voice, through the browser mic |
 | Speech-to-text | Not needed (transcripts are built in) | Sarvam AI `saaras:v4`, Marathi (`mr-IN`) |
 | Scam check | **Offline rule-based checker** (same code in both modes) | Same |
 | Reply | Pre-recorded spoken reply + text | Same, auto-plays |
@@ -78,13 +78,17 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | 🛑 Scam | `REFUND_PIN`: PIN asked for to "receive" money | रिफंडसाठी पिन टाका म्हणतायत | 📩 Refund message asks for PIN |
 | 🛑 Scam | `PAY_TO_RECEIVE`: pay, share an OTP or scan a QR to "receive" a refund or cashback | रिफंड मिळवण्यासाठी आधी पैसे भरा / दहा रुपये पाठवा / ओटीपी सांगा | 💰 Refund: pay money first |
 | 🛑 Scam | `LINK_REWARD`: a link that promises cashback, a refund or a prize | लिंकवर क्लिक केलं तर कॅशबॅक मिळेल | 🔗 Link promises cashback |
-| 🛑 Scam | `KYC_OR_BILL_THREAT`: KYC, bank account or electricity cut-off threats | आज रात्री वीज कापणार / KYC करा नाहीतर खाते बंद | 📞 Electricity will be cut tonight |
+| 🛑 Scam | `FAMILY_EMERGENCY`: a relative-in-trouble story (accident, hospital, police) and someone asking you to send money | मुलाचा ॲक्सिडेंट झालाय, लगेच पैसे पाठवा म्हणतायत | 🚑 Son's accident, send money |
+| 🛑 Scam | `BANK_LINK`: a link wrapped in a banking excuse (money credited, account check, card closing) | खात्यात पैसे जमा झालेत, चेक करायला लिंकवर क्लिक करा | 🏦 Bank: money credited, click link |
+| 🛑 Scam | `KYC_OR_BILL_THREAT`: KYC, bank account, card or electricity cut-off threats | आज रात्री वीज कापणार / डेबिट कार्ड बंद होईल, ओटीपी सांगा | 📞 Electricity will be cut tonight |
 | 🛑 Scam | `PRIZE_OR_JOB`: lottery, prize or job that needs a fee first | लॉटरी लागली, आधी पाचशे रुपये भरा | 🎁 Lottery prize, pay a fee first |
 | 🛑 Scam | `COLLECT_REQUEST`: a UPI collect request from a stranger | Ek collect request aaya hai… accept karu? | 💸 Collect request (Hinglish) |
 | 🛑 Scam | `REMOTE_APP`: AnyDesk, TeamViewer or screen share | Bank wale ne AnyDesk download karne bola | 🖥️ Bank says install AnyDesk (Hinglish) |
-| ⚠️ Be careful | `UNCLEAR`: a risky word (PIN, OTP, QR, link, refund) with no clear scam story | मला एक ओटीपी आला आहे | No sample: live voice only |
-| ✅ No scam signs | `LIKELY_SAFE`: an ordinary payment | मी भाजीवाल्याला पन्नास रुपये पाठवतोय | 🥬 Paying the vegetable seller |
+| ⚠️ Be careful | `UNCLEAR`: a risky word (PIN, OTP, QR, link, refund) or someone else asking you to send money, with no clear scam story | मला एक ओटीपी आला आहे / पैसे पाठवायला सांगत आहेत | No sample: live voice only |
+| ✅ No scam signs | `LIKELY_SAFE`: an ordinary payment you are making yourself | मी भाजीवाल्याला पन्नास रुपये पाठवतोय | 🥬 Paying the vegetable seller |
 | 🎙️ Try again | `RETRY`: silence or too little to judge | (silence) / हॅलो | No sample: live voice only |
+
+**After every 🛑 result**, the app also shows the national cyber-fraud helpline **📞 1930** and a link to **cybercrime.gov.in**, with one line in Marathi or Hinglish: *if money has already left your account, call 1930 right away*.
 
 **Safety-first by design:** when in doubt, the checker says *"be careful"*, never *"safe"*. A false alarm costs a phone call to family; a false "safe" costs someone's savings.
 
@@ -104,14 +108,14 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | Scam detection | Offline rule engine (`checker.py`): normalisation of Devanagari, Roman and misheard spellings → ordered rules → safety-first fallback |
 | Spoken replies | Sarvam Bulbul v4 voice (`shubh_enhi_ads`, 0.95× pace), **pre-recorded and human-reviewed**, so every reply is exactly what we approved |
 | Packaging | Docker + Docker Compose; starts with no key |
-| Tests | Pytest, 57 tests |
+| Tests | Pytest, 78 tests |
 
 ```
 app.py              UI: samples, mic, verdict box, audio
 checker.py          offline scam rules, normalisation, language detection
 content.py          reply texts, audio lookup (Hinglish → Marathi fallback), sample list
-audio/              13 spoken replies (Jara Thamba's voice)
-samples/            8 sample user descriptions (a different voice)
+audio/              17 spoken replies (Jara Thamba's voice)
+samples/            10 sample user descriptions (a different voice)
 tests/              Pytest suite
 .streamlit/         config: usage statistics off, minimal toolbar
 ```
@@ -129,27 +133,31 @@ docker compose run --rm jara-thamba pytest -v     # inside the container (Linux)
 pytest -v                                          # or locally
 ```
 
-**57 tests, all passing**, on Windows and inside the Linux container:
+**78 tests, all passing**, on Windows and inside the Linux container:
 
 | Test group | What it proves |
 |---|---|
-| Demo samples (8) | Every sample button gives the right category, verdict and language |
+| Demo samples (10) | Every sample button gives the right category, verdict and language |
 | Scam rules | Each scam pattern, including the ones found during exploratory testing |
-| **Guard rails** | Ordinary payments and *"मला रिफंड मिळाला"* (I got my refund) are **not** flagged as scams; no false alarms from the new rules |
-| Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red |
+| **Real users' own words** | The exact speech-to-text transcripts from real voice notes (a family member's, and my own) are caught: money-credited links, card-closure links, and the "son had an accident, send money" scam |
+| **Guard rails** | Ordinary payments, *"मला रिफंड मिळाला"* (I got my refund), a bank statement with no link, and a family member sharing a YouTube link are **not** flagged as scams |
+| Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red; someone else asking you to send money is never green |
 | Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish |
 | Retry | Empty, blank and one-word input asks the user to try again |
-| Content integrity (21) | Every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
+| Content integrity (28) | Every scam rule has a reply, and every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
 
 ![Pytest inside Docker](docs/test-evidence/pytest-in-docker.png)
+
+*Excerpt of `pytest -v` inside Docker: the real-user cases (U2, U3, U5, U6) and their guard rails, ending in 78 passed. U-numbers match the test log.*
 
 ### How I tested
 
 1. **Exploratory testing by voice**: 14 real spoken cases in Marathi and Hinglish through the live mic (test log: Session 1).
 2. **Test-first bug fixing**: every bug got a failing Pytest test *before* the fix (red → green).
 3. **Three-layer regression**: automated suite → live mic (Mode 2) → no-key demo (Mode 1), then again inside Docker.
-4. **Real users**: my parents (60+) listened to the replies and picked the speaking pace (0.95×).
-5. **Secret hygiene**: verified the API key was never committed, in any file or any past commit, before making the repo public.
+4. **Real users**: my parents (60+) listened to the replies and picked the speaking pace (0.95×). A family member sent WhatsApp voice notes describing real scam messages in their own words; I played them into the live mic. Their exact transcripts became the failing tests for ENH-12 and ENH-13.
+5. **Failure testing**: switched Wi-Fi off mid-demo to check that live voice fails gracefully and the offline samples keep working.
+6. **Secret hygiene**: verified the API key was never committed, in any file or any past commit, before making the repo public.
 
 ### Bugs found and fixed
 
@@ -163,14 +171,21 @@ pytest -v                                          # or locally
 | ENH-7 / 8 | Refund-pay-first, OTP/QR-to-receive and link-for-cashback only got *"be careful"* | New `PAY_TO_RECEIVE` and `LINK_REWARD` rules + replies |
 | ENH-10 | "आधी **दहा रुपये** पाठवा" (scammer names a small amount) slipped through | Added "रुपये पाठवा / रुपये भरा" |
 | ENH-11 | The two most common scams had no sample, so they were invisible in demo mode | Two new sample buttons, scams listed first |
+| ENH-12 | Real user: "money has been credited to your account, click the link to check" (Marathi and Hindi) only got *"be careful"* | New `BANK_LINK` rule: a link + any bank, account, card or credited word |
+| ENH-13 | Real user: "you asked to close your debit card; if not, click the link" only got *"be careful"* | Card words added to the account-threat rule; covered by `BANK_LINK` |
+| ENH-14 | **"My son had an accident, they're asking me to send money" was marked safe** | New `FAMILY_EMERGENCY` rule; anyone else asking you to send money is never green |
+| ENH-15 | Risk review for the live demo: if the network or the speech-to-text service failed, the app crashed with an error screen | Calm Marathi + English "voice service unavailable, try a sample" message; tested by switching Wi-Fi off and on |
+| ENH-16 | A scam warning didn't say what to do if money was already lost | 1930 helpline badge + cybercrime.gov.in link on every 🛑 result |
 
 *IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #9 aren't bugs in the scam check; they're listed under Known limitations below.*
 
 **The most important one wasn't a code bug.** During regression, the refund-pay-first and link-for-cashback cases *passed against the spec* (amber, "be careful"). I challenged the spec itself: a scam checker that only says "be careful" to the most common UPI scams fails its purpose. The spec changed, the tests changed first, then the code.
 
+**The most serious one came from real use.** After submission, I tested the common relative-in-trouble scam myself through the live mic: *"my son had an accident, they're asking me to send money."* The app said *"no scam signs"*. The missing signal was simple: green should only be possible when **you** start the payment, never when **someone else** asks for money. That became a failing test first, then the `FAMILY_EMERGENCY` rule.
+
 ### Known limitations (honest list)
 
-- **Pattern-based, not AI.** It recognises the 7 scam patterns above. If a message contains a risky word it doesn't recognise (PIN, OTP, QR, link, refund…), it answers *"be careful"*, not *"safe"*. A scam with **none** of those words (for example, "your son had an accident, send money now") can still show *"no scam signs"*. Even then, the reply reminds the user to enter a PIN only when they are sending money themselves. Closing this gap is the first roadmap item.
+- **Pattern-based, not AI.** It recognises the 9 scam patterns above. If a message contains a risky word it doesn't recognise (PIN, OTP, QR, link, refund…), or someone else is asking you to send money, it answers *"be careful"*, not *"safe"*. A brand-new scam story that uses **none** of these words (for example, "your parcel is stuck at customs, pay the duty") can still show *"no scam signs"*. Even then, the reply reminds the user to enter a PIN only when they are sending money themselves. Closing this gap is the first roadmap item.
 - **"मी माझा पिन कोणालाही सांगत नाही"** (I never share my PIN) shows amber. That's a deliberate trade-off: handling negation risks marking real scams as safe.
 - **ISSUE-2:** if two recordings in a row give the identical reply, Streamlit doesn't auto-replay the second one (the verdict still shows). This is a prototype quirk.
 - **ISSUE-9:** for silence, the caption shows "Language: hinglish". This is cosmetic; the retry reply is still in Marathi.
@@ -198,7 +213,7 @@ Marathi was a different story. When I spoke Marathi, "पिन टाकू क
 
 - **WhatsApp delivery**: forward a suspicious message or send a voice note, get a voice-note reply.
 - **Phone helpline** (IVR) for users without smartphones.
-- **AI classifier** for unseen scam phrasing (such as "relative in trouble" scams with no risky words), with this offline checker kept as the fallback.
+- **AI classifier** for unseen scam phrasing (new stories with none of the words the rules know), with this offline checker kept as the fallback.
 - More Indian languages, and Hinglish versions of every reply.
 - Pilots with senior-citizen associations in Pune, then bank branches.
 
