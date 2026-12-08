@@ -95,7 +95,8 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 ### Languages
 
 - **Marathi first**: every category has a Marathi reply.
-- **Hinglish supported**: language is detected from marker words (है/मुझे/क्या vs आहे/मला/काय), so Hindi spoken in Devanagari gets a Hinglish reply where one exists, with a Marathi fallback.
+- **Hinglish for every category**: language is detected from marker words (है/मुझे/क्या vs आहे/मला/काय), so Hindi spoken in Devanagari gets a Hinglish reply and Hinglish audio for every verdict.
+- **Marathi by default**: when there's no evidence of the language (silence, or a single word with no marker), the reply is in Marathi.
 
 ---
 
@@ -108,7 +109,7 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | Scam detection | Offline rule engine (`checker.py`): normalisation of Devanagari, Roman and misheard spellings → ordered rules → safety-first fallback |
 | Spoken replies | Sarvam Bulbul v4 voice (`shubh_enhi_ads`, 0.95× pace), **pre-recorded and human-reviewed**, so every reply is exactly what we approved |
 | Packaging | Docker + Docker Compose; starts with no key |
-| Tests | Pytest, 78 tests |
+| Tests | Pytest, 102 tests |
 
 ```
 app.py              UI: samples, mic, verdict box, audio
@@ -133,7 +134,7 @@ docker compose run --rm jara-thamba pytest -v     # inside the container (Linux)
 pytest -v                                          # or locally
 ```
 
-**78 tests, all passing**, on Windows and inside the Linux container:
+**102 tests, all passing**, on Windows and inside the Linux container:
 
 | Test group | What it proves |
 |---|---|
@@ -142,13 +143,13 @@ pytest -v                                          # or locally
 | **Real users' own words** | The exact speech-to-text transcripts from real voice notes (a family member's, and my own) are caught: money-credited links, card-closure links, and the "son had an accident, send money" scam |
 | **Guard rails** | Ordinary payments, *"मला रिफंड मिळाला"* (I got my refund), a bank statement with no link, and a family member sharing a YouTube link are **not** flagged as scams |
 | Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red; someone else asking you to send money is never green |
-| Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish |
+| Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish; the Hindi full stop (।) and silence |
 | Retry | Empty, blank and one-word input asks the user to try again |
-| Content integrity (28) | Every scam rule has a reply, and every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
+| Content integrity (48) | Every scam rule has a reply in **both** languages, each language gets its own reply, and every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
 
 ![Pytest inside Docker](docs/test-evidence/pytest-in-docker.png)
 
-*Excerpt of `pytest -v` inside Docker: the real-user cases (U2, U3, U5, U6) and their guard rails, ending in 78 passed. U-numbers match the test log.*
+*Two excerpts of `pytest -v` inside Docker (the dashed line marks the gap): the real-user cases (U2, U3, U5, U6) and their guard rails, the BUG-18 and BUG-19 tests, and the check that every category has its own Marathi and Hinglish reply, ending in 102 passed. U-numbers match the test log.*
 
 ### How I tested
 
@@ -176,8 +177,11 @@ pytest -v                                          # or locally
 | ENH-14 | **"My son had an accident, they're asking me to send money" was marked safe** | New `FAMILY_EMERGENCY` rule; anyone else asking you to send money is never green |
 | ENH-15 | Risk review for the live demo: if the network or the speech-to-text service failed, the app crashed with an error screen | Calm Marathi + English "voice service unavailable, try a sample" message; tested by switching Wi-Fi off and on |
 | ENH-16 | A scam warning didn't say what to do if money was already lost | 1930 helpline badge + cybercrime.gov.in link on every 🛑 result |
+| ENH-17 | Hindi speakers got Marathi replies for 7 of 12 categories | Hinglish reply text and audio for every category; a guard test fails if any category is missing one |
+| BUG-18 | "…पैसे दे रहा हूं**।**" got a Marathi reply: the Hindi full stop stuck to the last word, so "हूं" wasn't counted as Hindi | Ignore । and ॥ when reading words |
+| BUG-19 | Found while checking ENH-17's side effects: silence was read as Hinglish, so a Marathi user who said nothing would now hear the Hindi retry | No letters at all means the default, Marathi |
 
-*IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #9 aren't bugs in the scam check; they're listed under Known limitations below.*
+*IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #20 aren't bugs in the scam check; they're listed under Known limitations below. #9 was fixed by BUG-19.*
 
 **The most important one wasn't a code bug.** During regression, the refund-pay-first and link-for-cashback cases *passed against the spec* (amber, "be careful"). I challenged the spec itself: a scam checker that only says "be careful" to the most common UPI scams fails its purpose. The spec changed, the tests changed first, then the code.
 
@@ -188,7 +192,7 @@ pytest -v                                          # or locally
 - **Pattern-based, not AI.** It recognises the 9 scam patterns above. If a message contains a risky word it doesn't recognise (PIN, OTP, QR, link, refund…), or someone else is asking you to send money, it answers *"be careful"*, not *"safe"*. A brand-new scam story that uses **none** of these words (for example, "your parcel is stuck at customs, pay the duty") can still show *"no scam signs"*. Even then, the reply reminds the user to enter a PIN only when they are sending money themselves. Closing this gap is the first roadmap item.
 - **"मी माझा पिन कोणालाही सांगत नाही"** (I never share my PIN) shows amber. That's a deliberate trade-off: handling negation risks marking real scams as safe.
 - **ISSUE-2:** if two recordings in a row give the identical reply, Streamlit doesn't auto-replay the second one (the verdict still shows). This is a prototype quirk.
-- **ISSUE-9:** for silence, the caption shows "Language: hinglish". This is cosmetic; the retry reply is still in Marathi.
+- **ISSUE-20:** live voice uses Marathi speech-to-text (`mr-IN`), so Hindi speech is sometimes written down as Marathi words ("click karu kya?" became "क्लिक कराल का?"). The scam is still caught, but the reply comes in Marathi. Switching to automatic language detection is on the roadmap; I didn't change it before the finale because Marathi accuracy matters most.
 - The live mic needs a Sarvam key; demo mode covers every scam category without one.
 
 ---
@@ -214,7 +218,7 @@ Marathi was a different story. When I spoke Marathi, "पिन टाकू क
 - **WhatsApp delivery**: forward a suspicious message or send a voice note, get a voice-note reply.
 - **Phone helpline** (IVR) for users without smartphones.
 - **AI classifier** for unseen scam phrasing (new stories with none of the words the rules know), with this offline checker kept as the fallback.
-- More Indian languages, and Hinglish versions of every reply.
+- More Indian languages, and automatic language detection in speech-to-text (fixes ISSUE-20).
 - Pilots with senior-citizen associations in Pune, then bank branches.
 
 ---
