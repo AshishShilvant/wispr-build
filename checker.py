@@ -68,7 +68,9 @@ RULES = [
                           "emergency", "इमर्जन्सी"],
                          ["पैसे पाठवा", "पैसे भरा", "पैसे टाका", "रुपये पाठवा", "पैसे हव",
                           "paise bhejne", "paise bhejo", "paise bhejna",
-                          "paise chahiye", "paise daalo", "send money"]),                
+                          "paise chahiye", "paise daalo", "send money"]),
+    ("KYC_OR_BILL_THREAT", ["otp"], ["share", "tell", "give", "send", "batao", "bata", "bhejo", "de do", "dedo",
+                            "शेअर", "सांग", "द्या", "पाठव", "बताओ", "बता", "भेजो", "दे दो"]),                
 ]
 
 
