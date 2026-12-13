@@ -57,7 +57,7 @@ def send_voice(chat_id: str, path: Path):
     """Send the same pre-recorded reply the app plays, as a WhatsApp voice note."""
     call("send-media", {"chatId": chat_id,
                         "mediaBase64": base64.b64encode(path.read_bytes()).decode(),
-                        "mediaName": path.name, "asVoice": True})
+                        "mediaName": path.name, "asVoice": False})
 
 
 def handle(chat_id: str, kind: str):
