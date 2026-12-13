@@ -18,7 +18,7 @@ NORMALISE = {
     "केवायसी": "kyc",
     "क्यूआर": "qr",
     "एनीडेस्क": "anydesk", "एनी डेस्क": "anydesk", "any desk": "anydesk",
-    "ओटीपी": "otp",
+    "ओटीपी": "otp", "ओ टी पी": "otp",
     "लिंक": "link",
     "अकाउंट": "account", "अकौंट": "account",
     "कॅशबॅक": "cashback", "कैशबैक": "cashback",
