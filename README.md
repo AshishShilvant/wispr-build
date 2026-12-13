@@ -4,6 +4,8 @@
 
 You describe the suspicious message or call out loud, in Marathi or Hinglish. Jara Thamba says, in a calm voice, whether it's a scam and exactly what to do next.
 
+**New at the finale (13 Dec):** it also works on **WhatsApp**: send a voice note, get the verdict and the same spoken reply back. See [WhatsApp channel](#whatsapp-channel-built-at-the-finale).
+
 Built solo for the **Scaler × Wispr "India Runs on Voice" Hackathon 2026**, theme: *Everyday access for all*.
 
 ---
@@ -30,6 +32,7 @@ With a Sarvam key (live voice mode), you record your own message and the spoken 
 | Variable | Required? | What it does |
 |---|---|---|
 | `SARVAM_API_KEY` | **No** (optional) | Turns on live voice recording (Sarvam AI speech-to-text). Without it the app runs in demo mode, and the mic section shows *"Voice recording: key not set."* |
+| `WAAPI_TOKEN`, `WAAPI_INSTANCE_ID` | Only for the WhatsApp bot | WaAPI token and instance ID for the linked WhatsApp number. The web app never reads them. |
 
 To try live voice: copy `.env.example` to `.env`, paste your key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai) and restart. Docker Compose passes the key into the container automatically. The key is never baked into the image (`.dockerignore` excludes `.env`).
 
@@ -80,7 +83,7 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | 🛑 Scam | `LINK_REWARD`: a link that promises cashback, a refund or a prize | लिंकवर क्लिक केलं तर कॅशबॅक मिळेल | 🔗 Link promises cashback |
 | 🛑 Scam | `FAMILY_EMERGENCY`: a relative-in-trouble story (accident, hospital, police) and someone asking you to send money | मुलाचा ॲक्सिडेंट झालाय, लगेच पैसे पाठवा म्हणतायत | 🚑 Son's accident, send money |
 | 🛑 Scam | `BANK_LINK`: a link wrapped in a banking excuse (money credited, account check, card closing) | खात्यात पैसे जमा झालेत, चेक करायला लिंकवर क्लिक करा | 🏦 Bank: money credited, click link |
-| 🛑 Scam | `KYC_OR_BILL_THREAT`: KYC, bank account, card or electricity cut-off threats | आज रात्री वीज कापणार / डेबिट कार्ड बंद होईल, ओटीपी सांगा | 📞 Electricity will be cut tonight |
+| 🛑 Scam | `KYC_OR_BILL_THREAT`: KYC, bank account, card or electricity cut-off threats, or anyone asking you to **share, tell or send an OTP** (English, Marathi or Hindi) | आज रात्री वीज कापणार / डेबिट कार्ड बंद होईल / *The bank asked me to share my OTP* | 📞 Electricity will be cut tonight |
 | 🛑 Scam | `PRIZE_OR_JOB`: lottery, prize or job that needs a fee first | लॉटरी लागली, आधी पाचशे रुपये भरा | 🎁 Lottery prize, pay a fee first |
 | 🛑 Scam | `COLLECT_REQUEST`: a UPI collect request from a stranger | Ek collect request aaya hai… accept karu? | 💸 Collect request (Hinglish) |
 | 🛑 Scam | `REMOTE_APP`: AnyDesk, TeamViewer or screen share | Bank wale ne AnyDesk download karne bola | 🖥️ Bank says install AnyDesk (Hinglish) |
@@ -109,7 +112,8 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | Scam detection | Offline rule engine (`checker.py`): normalisation of Devanagari, Roman and misheard spellings → ordered rules → safety-first fallback |
 | Spoken replies | Sarvam Bulbul v4 voice (`shubh_enhi_ads`, 0.95× pace), **pre-recorded and human-reviewed**, so every reply is exactly what we approved |
 | Packaging | Docker + Docker Compose; starts with no key |
-| Tests | Pytest, 102 tests |
+| WhatsApp channel | `wa_bot.py` + `waapi.py` (WaAPI, standard library only): same checker and replies |
+| Tests | Pytest, 111 tests |
 
 ```
 app.py              UI: samples, mic, verdict box, audio
@@ -118,8 +122,27 @@ content.py          reply texts, audio lookup (Hinglish → Marathi fallback), s
 audio/              17 spoken replies (Jara Thamba's voice)
 samples/            10 sample user descriptions (a different voice)
 tests/              Pytest suite
+wa_bot.py           WhatsApp bot: voice note in -> Sarvam -> checker -> text + spoken reply out
+waapi.py            tiny WaAPI client (standard library only)
 .streamlit/         config: usage statistics off, minimal toolbar
 ```
+
+---
+
+## WhatsApp channel (built at the finale)
+
+A mentor asked on finale day: *why not WhatsApp? Seniors already use it.* So it was built during the sprint.
+
+**Flow:** someone sends a voice note (or a text) to the Jara Thamba WhatsApp number → `wa_bot.py` picks it up → Sarvam speech-to-text (the same call as the app; WhatsApp's OGG audio works directly) → the **same offline checker** → a text reply with the verdict, what was heard, the approved reply and 1930 for scams → the **same pre-recorded spoken reply** as an audio file.
+
+```bash
+# .env needs SARVAM_API_KEY, WAAPI_TOKEN and WAAPI_INSTANCE_ID
+python wa_bot.py      # polls every 3 s; Ctrl+C to stop
+```
+
+- **Polling, not webhooks**, so it runs from a laptop with no public URL or tunnel.
+- Ignores old messages and groups; if WaAPI or Sarvam fails, it logs the error and keeps running.
+- **Tested** from two phones: the first version sent the spoken reply as a voice note, which played on WhatsApp desktop but **would not download on phones**, so it now goes as an audio file, which downloads and plays on both.
 
 ---
 
@@ -134,7 +157,7 @@ docker compose run --rm jara-thamba pytest -v     # inside the container (Linux)
 pytest -v                                          # or locally
 ```
 
-**102 tests, all passing**, on Windows and inside the Linux container:
+**111 tests, all passing** (102 before the finale, plus 9 added test-first on finale day):
 
 | Test group | What it proves |
 |---|---|
@@ -143,13 +166,14 @@ pytest -v                                          # or locally
 | **Real users' own words** | The exact speech-to-text transcripts from real voice notes (a family member's, and my own) are caught: money-credited links, card-closure links, and the "son had an accident, send money" scam |
 | **Guard rails** | Ordinary payments, *"मला रिफंड मिळाला"* (I got my refund), a bank statement with no link, and a family member sharing a YouTube link are **not** flagged as scams |
 | Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red; someone else asking you to send money is never green |
+| **OTP share requests** | *"share my OTP"*, *"ओटीपी सांगा"*, *"OTP batao"* and the spaced *"ओ टी पी"* that speech-to-text writes for English speech are red; just receiving an OTP stays amber |
 | Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish; the Hindi full stop (।) and silence |
 | Retry | Empty, blank and one-word input asks the user to try again |
 | Content integrity (48) | Every scam rule has a reply in **both** languages, each language gets its own reply, and every reply and every sample has its audio file, so a missing clip fails the build, not the demo |
 
 ![Pytest inside Docker](docs/test-evidence/pytest-in-docker.png)
 
-*Two excerpts of `pytest -v` inside Docker (the dashed line marks the gap): the real-user cases (U2, U3, U5, U6) and their guard rails, the BUG-18 and BUG-19 tests, and the check that every category has its own Marathi and Hinglish reply, ending in 102 passed. U-numbers match the test log.*
+*Two excerpts of `pytest -v` inside Docker (the dashed line marks the gap): the real-user cases (U2, U3, U5, U6) and their guard rails, the BUG-18 and BUG-19 tests, and the check that every category has its own Marathi and Hinglish reply, ending in 102 passed (taken before the finale; the suite is now 111). U-numbers match the test log.*
 
 ### How I tested
 
@@ -180,10 +204,14 @@ pytest -v                                          # or locally
 | ENH-17 | Hindi speakers got Marathi replies for 7 of 12 categories | Hinglish reply text and audio for every category; a guard test fails if any category is missing one |
 | BUG-18 | "…पैसे दे रहा हूं**।**" got a Marathi reply: the Hindi full stop stuck to the last word, so "हूं" wasn't counted as Hindi | Ignore । and ॥ when reading words |
 | BUG-19 | Found while checking ENH-17's side effects: silence was read as Hinglish, so a Marathi user who said nothing would now hear the Hindi retry | No letters at all means the default, Marathi |
+| ENH-23 | **Finale day, live test on venue Wi-Fi:** *"The bank asked me to share my OTP to unblock the account"* only got *"be careful"* | New rule: OTP + share/tell/give/send words (English, Marathi, Hindi) is a scam; placed last so more specific rules still win |
+| BUG-24 | Found while re-testing ENH-23: speech-to-text sometimes writes English speech in Devanagari, as *"ओ टी पी"* with spaces, and "share my OTP" then showed **no scam signs** | Normalise the spaced form to `otp`; guard test keeps *"मला एक ओ टी पी आला आहे"* amber |
 
 *IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #20 aren't bugs in the scam check; they're listed under Known limitations below. #9 was fixed by BUG-19.*
 
 **The most important one wasn't a code bug.** During regression, the refund-pay-first and link-for-cashback cases *passed against the spec* (amber, "be careful"). I challenged the spec itself: a scam checker that only says "be careful" to the most common UPI scams fails its purpose. The spec changed, the tests changed first, then the code.
+
+**The finale-day fix shows the process under pressure.** A live English test at the venue found ENH-23; the re-test found BUG-24, which was worse (green, not amber) and only appeared because the first live run went red for a different reason (*"अनब्लॉक"* contains *"ब्लॉक"*). Failing tests first, then two small fixes, all merged within an hour.
 
 **The most serious one came from real use.** After submission, I tested the common relative-in-trouble scam myself through the live mic: *"my son had an accident, they're asking me to send money."* The app said *"no scam signs"*. The missing signal was simple: green should only be possible when **you** start the payment, never when **someone else** asks for money. That became a failing test first, then the `FAMILY_EMERGENCY` rule.
 
@@ -194,6 +222,9 @@ pytest -v                                          # or locally
 - **ISSUE-2:** if two recordings in a row give the identical reply, Streamlit doesn't auto-replay the second one (the verdict still shows). This is a prototype quirk.
 - **ISSUE-20:** live voice uses Marathi speech-to-text (`mr-IN`), so Hindi speech is sometimes written down as Marathi words ("click karu kya?" became "क्लिक कराल का?"). The scam is still caught, but the reply comes in Marathi. Switching to automatic language detection is on the roadmap; I didn't change it before the finale because Marathi accuracy matters most.
 - The live mic needs a Sarvam key; demo mode covers every scam category without one.
+- **OTP requests reuse the bank-threat reply** ("a bank never rushes you like this… don't share any information"). A dedicated *"a bank never asks for your OTP"* reply is next.
+- **A bank's own warning, *"never share your OTP"*, shows red.** Deliberate: like the PIN case above, it over-warns rather than risk under-warning.
+- **WhatsApp channel is a prototype**: it runs on WaAPI, an unofficial WhatsApp API, on a separate number, and the spoken reply arrives as an audio file rather than a green voice-note bubble (voice-note format needs an audio conversion). A bank pilot would use the official WhatsApp Business API.
 
 ---
 
@@ -209,13 +240,15 @@ Marathi was a different story. When I spoke Marathi, "पिन टाकू क
 
 - **Demo mode sends nothing anywhere**: the checker runs locally.
 - **Live mode** sends the recording to Sarvam AI for speech-to-text only. The scam check itself still runs locally.
+- **WhatsApp bot**: voice notes travel through WhatsApp and WaAPI, then to Sarvam for speech-to-text; the bot keeps nothing on disk.
 - No accounts, no storage of recordings or transcripts, and Streamlit usage statistics are switched off.
 
 ---
 
 ## Roadmap (not built yet)
 
-- **WhatsApp delivery**: forward a suspicious message or send a voice note, get a voice-note reply.
+- **WhatsApp at scale**: move the finale prototype to the official WhatsApp Business API with a bank, and send replies as true voice notes.
+- **Dedicated OTP reply** ("a bank never asks for your OTP"), and replies that follow the spoken language rather than the transcript's script.
 - **Phone helpline** (IVR) for users without smartphones.
 - **AI classifier** for unseen scam phrasing (new stories with none of the words the rules know), with this offline checker kept as the fallback.
 - More Indian languages, and automatic language detection in speech-to-text (fixes ISSUE-20).
