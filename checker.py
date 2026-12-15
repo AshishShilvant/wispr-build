@@ -29,7 +29,8 @@ HIGH_RISK = ["pin", "otp", "link", "qr", "cvv", "anydesk", "teamviewer",
              "screen share", "स्क्रीन शेअर", "refund", "cashback",
              # ENH-14: someone ELSE is asking the user to send money
              "पाठवायला सांग", "पाठवा म्हण", "भरायला सांग",
-             "bhejne bol", "bhejne ko bol", "bhejo bol"]
+             "bhejne bol", "bhejne ko bol", "bhejo bol",
+             "ask", "asking", "asked", "आस्क"]
 
 # Rules are checked in order: (category, any of these words, AND one of these)
 RULES = [
