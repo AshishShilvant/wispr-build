@@ -113,7 +113,7 @@ The checker is fully offline: no LLM, no network call. It gives the same answer 
 | Spoken replies | Sarvam Bulbul v4 voice (`shubh_enhi_ads`, 0.95× pace), **pre-recorded and human-reviewed**, so every reply is exactly what we approved |
 | Packaging | Docker + Docker Compose; starts with no key |
 | WhatsApp channel | `wa_bot.py` + `waapi.py` (WaAPI, standard library only): same checker and replies |
-| Tests | Pytest, 111 tests |
+| Tests | Pytest, 116 tests |
 
 ```
 app.py              UI: samples, mic, verdict box, audio
@@ -143,6 +143,7 @@ python wa_bot.py      # polls every 3 s; Ctrl+C to stop
 - **Polling, not webhooks**, so it runs from a laptop with no public URL or tunnel.
 - Ignores old messages and groups; if WaAPI or Sarvam fails, it logs the error and keeps running.
 - **Tested** from two phones: the first version sent the spoken reply as a voice note, which played on WhatsApp desktop but **would not download on phones**, so it now goes as an audio file, which downloads and plays on both.
+- **Status:** the WaAPI demo number was disconnected after the finale demo video was recorded (15 Dec). The code stays in the repo; running it again needs a WaAPI instance and the environment variables above.
 
 ---
 
@@ -157,7 +158,7 @@ docker compose run --rm jara-thamba pytest -v     # inside the container (Linux)
 pytest -v                                          # or locally
 ```
 
-**111 tests, all passing** (102 before the finale, plus 9 added test-first on finale day):
+**116 tests, all passing** (102 before the finale, 9 added test-first on finale day, and 5 more from gaps found after it):
 
 | Test group | What it proves |
 |---|---|
@@ -165,7 +166,7 @@ pytest -v                                          # or locally
 | Scam rules | Each scam pattern, including the ones found during exploratory testing |
 | **Real users' own words** | The exact speech-to-text transcripts from real voice notes (a family member's, and my own) are caught: money-credited links, card-closure links, and the "son had an accident, send money" scam |
 | **Guard rails** | Ordinary payments, *"मला रिफंड मिळाला"* (I got my refund), a bank statement with no link, and a family member sharing a YouTube link are **not** flagged as scams |
-| Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red; someone else asking you to send money is never green |
+| Risky words alone | "मला एक ओटीपी आला आहे" stays amber, not red; someone else asking you to send money is never green, in English too (*"my friend is asking me for ₹5,000"*) |
 | **OTP share requests** | *"share my OTP"*, *"ओटीपी सांगा"*, *"OTP batao"* and the spaced *"ओ टी पी"* that speech-to-text writes for English speech are red; just receiving an OTP stays amber |
 | Language detection | Marathi vs Hindi in Devanagari vs Roman Hinglish; the Hindi full stop (।) and silence |
 | Retry | Empty, blank and one-word input asks the user to try again |
@@ -173,7 +174,7 @@ pytest -v                                          # or locally
 
 ![Pytest inside Docker](docs/test-evidence/pytest-in-docker.png)
 
-*Two excerpts of `pytest -v` inside Docker (the dashed line marks the gap): the real-user cases (U2, U3, U5, U6) and their guard rails, the BUG-18 and BUG-19 tests, and the check that every category has its own Marathi and Hinglish reply, ending in 102 passed (taken before the finale; the suite is now 111). U-numbers match the test log.*
+*Two excerpts of `pytest -v` inside Docker (the dashed line marks the gap): the real-user cases (U2, U3, U5, U6) and their guard rails, the BUG-18 and BUG-19 tests, and the check that every category has its own Marathi and Hinglish reply, ending in 102 passed (taken before the finale; the suite is now 116). U-numbers match the test log.*
 
 ### How I tested
 
@@ -206,12 +207,16 @@ pytest -v                                          # or locally
 | BUG-19 | Found while checking ENH-17's side effects: silence was read as Hinglish, so a Marathi user who said nothing would now hear the Hindi retry | No letters at all means the default, Marathi |
 | ENH-23 | **Finale day, live test on venue Wi-Fi:** *"The bank asked me to share my OTP to unblock the account"* only got *"be careful"* | New rule: OTP + share/tell/give/send words (English, Marathi, Hindi) is a scam; placed last so more specific rules still win |
 | BUG-24 | Found while re-testing ENH-23: speech-to-text sometimes writes English speech in Devanagari, as *"ओ टी पी"* with spaces, and "share my OTP" then showed **no scam signs** | Normalise the spaced form to `otp`; guard test keeps *"मला एक ओ टी पी आला आहे"* amber |
+| BUG-25 | **Found by my evaluator at the finale**, trying to trick it: *"my friend Ashish is asking me for ₹5,000 because he lost his card"*, spoken in English, showed **no scam signs** (the "someone else asks for money" signal only knew Marathi and Hindi phrasing) | English *ask / asking / asked* (and *आस्क…*, as speech-to-text writes it) count as a risky signal, so it's amber, never green; his exact sentence is a test case |
+| BUG-26 | **Found while recording the demo video:** the same family-emergency message went 🛑 on one take and ⚠️ on the next. Speech-to-text wrote "accident" as *ॲक्सिडेंट* the first time and *अॅक्सिडेंट* (अ + ॅ, two characters that look identical) the second | Both spellings in the family-emergency rule; the second take's exact transcript is a test case |
 
 *IDs come from one shared counter in the order things were found, as in Jira, and they match the test log and the commit messages. #2 and #20 aren't bugs in the scam check; they're listed under Known limitations below. #9 was fixed by BUG-19.*
 
 **The most important one wasn't a code bug.** During regression, the refund-pay-first and link-for-cashback cases *passed against the spec* (amber, "be careful"). I challenged the spec itself: a scam checker that only says "be careful" to the most common UPI scams fails its purpose. The spec changed, the tests changed first, then the code.
 
 **The finale-day fix shows the process under pressure.** A live English test at the venue found ENH-23; the re-test found BUG-24, which was worse (green, not amber) and only appeared because the first live run went red for a different reason (*"अनब्लॉक"* contains *"ब्लॉक"*). Failing tests first, then two small fixes, all merged within an hour.
+
+**After the finale, two more.** BUG-25 came from the evaluator's own attempt to trick the app; BUG-26 from the same sentence giving two different verdicts on two takes, which pointed straight at the speech-to-text output rather than the checker. Same process both times: exact transcript as a failing test, smallest fix, full suite green.
 
 **The most serious one came from real use.** After submission, I tested the common relative-in-trouble scam myself through the live mic: *"my son had an accident, they're asking me to send money."* The app said *"no scam signs"*. The missing signal was simple: green should only be possible when **you** start the payment, never when **someone else** asks for money. That became a failing test first, then the `FAMILY_EMERGENCY` rule.
 
