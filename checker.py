@@ -62,7 +62,7 @@ RULES = [
     ("LINK_REWARD", ["link"],
                     ["cashback", "refund", "prize", "बक्षीस", "offer", "ऑफर", "reward", "इनाम", "मिळ", "milega"]),
     # ENH-14: relative-in-trouble story + a request for money = scam
-    ("FAMILY_EMERGENCY", ["accident", "ॲक्सिडेंट", "अ‍ॅक्सिडेंट", "एक्सीडेंट",
+    ("FAMILY_EMERGENCY", ["accident", "ॲक्सिडेंट", "अॅक्सिडेंट", "अ‍ॅक्सिडेंट", "एक्सीडेंट",
                           "hospital", "हॉस्पिटल", "अस्पताल",
                           "police", "पोलीस", "पुलिस",
                           "अडकला", "अडकली", "phas gaya", "fas gaya",

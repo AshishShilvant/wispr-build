@@ -14,3 +14,10 @@ def test_someone_asking_for_money_in_english_is_never_green(text):
 ])
 def test_paying_yourself_stays_green(text):
     assert classify(text).verdict == LIKELY_SAFE
+
+def test_accident_spelled_with_separate_vowel_sign_is_scam():
+    # Same words as a 🛑 take; Sarvam wrote अॅ (two characters) instead of ॲ
+    text = "मला मेसेज आला आहे. माझ्या मुलाचा अॅक्सिडेंट झाला आहे. लगेच पैसे पाठवायला सांगितलं आहे. पाठवू का?"
+    result = classify(text)
+    assert result.verdict == "SCAM"
+    assert result.category == "FAMILY_EMERGENCY"    
